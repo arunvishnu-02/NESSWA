@@ -1,0 +1,213 @@
+/* =====================================================================
+   NESSWA "SPICE BAZAAR" THEME
+   VOICE   occasion: a festive South Indian spice stall, loud in colour, warm in feel
+   IDEA    every pack is a different bright colour, so the page is a bazaar of colour blocks;
+           a temple gopuram skyline and kolam pattern frame it
+   PICTURE five fanned packs on a cream sun, a spinning "100% natural" seal, a pink ₹9 burst
+   COLOUR  turmeric #F4B63C ground, indigo ink #1E1B4B (from the logo), kumkum red #C9262B for buying, pink #F299BA stickers
+   TYPE    Fraunces (soft, heavy serif) + Hind Madurai (Latin and Tamil)
+   LAYOUT  laptop: copy left, pack stage right, skyline underneath; phone: copy, stage, then stacked
+   ===================================================================== */
+:root{--ink:#1E1B4B;--hot:#C9262B;--gold:#F4B63C;--gold2:#E7A020;--pink:#F299BA;--cream:#FFF6E3;--sand:#F7E7C4;--dark:#1E1B4B;--body:#4A4663;--line:#EADCB8}
+body{font-family:"Hind Madurai",system-ui,sans-serif;font-size:17px;color:var(--body);background:var(--cream)}
+h1,h2,h3,h4,.logo,.price b,.stats b,.counts b,.offerart b{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;color:var(--ink);letter-spacing:-.015em}
+h1,h2,h3{text-wrap:balance}
+h1,h2{font-weight:800}
+h2{font-size:clamp(32px,4.2vw,52px);line-height:1.05}
+.head h2{font-size:clamp(32px,4.2vw,52px)}
+.head{max-width:40em}
+.eb{color:var(--hot);font:700 14px "Hind Madurai";letter-spacing:.16em}
+.pill{background:var(--pink);color:var(--ink);font:700 12px "Hind Madurai";letter-spacing:.1em}
+em{font-style:italic;font-weight:800}
+
+/* announcement + header */
+.bar{background:var(--ink);color:#FFE9B8;font-weight:500}
+.bar strong{color:var(--gold)}
+header{background:var(--cream);border-bottom:2px solid var(--ink)}
+nav{font-weight:600;font-size:16px;color:var(--ink)}
+nav a::after{background:var(--hot);height:3px;border-radius:3px}
+.btn{background:var(--hot);color:#fff;font:700 16px "Hind Madurai";box-shadow:0 5px 0 #8E1519;transition:transform .15s,box-shadow .15s,background .2s}
+.btn:hover{background:var(--hot);transform:translateY(2px);box-shadow:0 3px 0 #8E1519}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 #8E1519}
+.btn.sm{box-shadow:0 3px 0 #8E1519;padding:9px 18px}.btn.sm:hover{box-shadow:0 2px 0 #8E1519;transform:translateY(1px)}
+.btn.tur{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.btn.tur:hover{background:var(--gold);box-shadow:0 3px 0 var(--ink)}
+.btn.ghost,.btn.lite{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn.ghost:hover,.btn.lite:hover{background:var(--ink);color:#fff;transform:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.cartbtn{background:var(--ink)!important;box-shadow:0 3px 0 #000!important}
+.cnt{background:var(--gold);color:var(--ink);font-weight:700}
+.logo img{filter:none}
+
+/* ===== BAZAAR HERO ===== */
+.bazaar{position:relative;background:var(--gold) url(../img/art/kolam-dark.svg);background-size:72px;overflow:hidden;isolation:isolate}
+.bz-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1.02fr 1fr;gap:24px;align-items:center;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(110px,12vw,170px)}
+.bz-tag{display:inline-block;background:var(--ink);color:#FFE9B8;font:600 15px "Hind Madurai";padding:8px 18px;border-radius:100px}
+.bz-tag b{color:var(--gold);font-weight:700}
+.bazaar h1{font-size:clamp(46px,6.4vw,88px);line-height:.95;margin:20px 0 18px;font-weight:900;color:var(--ink)}
+.bazaar h1 em{color:var(--hot);font-weight:900}
+.bazaar p{font-size:19px;max-width:25em;color:#3A2E12;font-weight:500}
+.bazaar .stats b{color:var(--ink)}.bazaar .stats span{color:#3A2E12;font-weight:600}
+.bazaar .btn:not(.tur){box-shadow:0 5px 0 var(--ink)}.bazaar .btn:not(.tur):hover{box-shadow:0 3px 0 var(--ink)}
+.bz-stage{position:relative;aspect-ratio:1/.95;width:100%;max-width:640px;margin-left:auto}
+.sun{position:absolute;left:50%;top:48%;width:92%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFF6E3 0 55%,#FFE9B8 100%);box-shadow:0 0 0 14px rgba(255,246,227,.35),0 0 0 32px rgba(255,246,227,.18)}
+.pk{position:absolute;bottom:6%;width:29%;height:auto;filter:drop-shadow(0 18px 22px rgba(30,27,75,.35));transform-origin:50% 100%;animation:pop .9s cubic-bezier(.2,1.3,.4,1) both,sway 6s ease-in-out infinite}
+.p3{left:34%;width:36%;bottom:9%;z-index:3;animation-delay:.35s,1.4s}
+.p2{left:15%;width:28%;bottom:12%;rotate:-9deg;z-index:2;animation-delay:.2s,1s}
+.p4{left:56%;width:28%;bottom:12%;rotate:9deg;z-index:2;animation-delay:.28s,1.7s}
+.p1{left:-2%;width:23%;bottom:17%;rotate:-17deg;z-index:1;animation-delay:.1s,2.2s}
+.p5{left:77%;width:23%;bottom:17%;rotate:17deg;z-index:1;animation-delay:.18s,.6s}
+@keyframes pop{from{opacity:0;translate:0 60px;scale:.85}to{opacity:1;translate:0 0;scale:1}}
+@keyframes sway{50%{translate:0 -8px}}
+.badge{position:absolute;left:-4%;top:6%;width:24%;min-width:96px;z-index:5;filter:drop-shadow(0 8px 10px rgba(30,27,75,.3));animation:spin 28s linear infinite}
+.burst{position:absolute;right:-1%;top:2%;width:22%;min-width:92px;z-index:5;rotate:10deg;filter:drop-shadow(0 8px 10px rgba(30,27,75,.3));animation:wob 4s ease-in-out infinite}
+@keyframes wob{50%{rotate:-4deg;scale:1.06}}
+.bz-sky{position:absolute;left:0;right:0;bottom:0;height:clamp(84px,12vw,170px);background:url(../img/art/skyline-indigo.svg) center bottom/auto 100% repeat-x;z-index:2}
+.marquee{background:var(--ink);color:#FFE9B8;font:600 16px "Hind Madurai"}
+.mq-track span::after{color:var(--gold)}
+
+/* slider becomes a framed banner */
+.slider{background:var(--cream);padding:clamp(24px,4vw,56px) max(5vw,16px) 0}
+.slider .slides{max-width:1240px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 3px var(--ink),0 12px 0 var(--ink)}
+.slider .dots{bottom:22px}.dots button.on{background:var(--gold)}
+.sl-btn{background:var(--cream);box-shadow:0 0 0 2px var(--ink)}
+.slider .sl-btn.prev{left:calc(max(5vw,16px) + 12px)}.slider .sl-btn.next{right:calc(max(5vw,16px) + 12px)}
+
+/* trust */
+.trust{background:var(--cream);border-bottom:0;padding-block:clamp(36px,5vw,60px)}
+.tb h4{font-size:19px}
+.ic{background:var(--gold);border:2px solid var(--ink)}.ic svg{stroke:var(--ink)}
+
+/* ===== CATEGORY COLOUR BLOCKS ===== */
+.cats5{gap:clamp(12px,1.6vw,22px)}
+.cat{position:relative;background:var(--c);color:var(--on);border-radius:26px;padding:22px 20px 0;min-height:clamp(300px,28vw,400px);text-align:left;box-shadow:0 0 0 2px var(--ink),0 8px 0 var(--ink);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
+.cat:hover{transform:translateY(-6px);box-shadow:0 0 0 2px var(--ink),0 14px 0 var(--ink)}
+.cat h4{color:var(--on);font-size:clamp(24px,2.3vw,32px);line-height:1;margin:8px 0 6px;max-width:7em}
+.cat p{color:var(--on);opacity:.9;font-size:14px;line-height:1.35;margin:0 0 10px;max-width:14em}
+.cnum{font:700 12px "Hind Madurai";letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.cat .go{font-weight:700;font-size:14px;border-bottom:2px solid currentColor;align-self:flex-start;padding-bottom:1px}
+.cimg{position:absolute;right:-6%;bottom:-8%;width:72%;transform:rotate(7deg);transition:transform .45s cubic-bezier(.2,1.2,.4,1);filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}
+.cimg img,.cimg svg{width:100%;height:auto;display:block}
+.cat:hover .cimg{transform:rotate(-2deg) translateY(-14px) scale(1.06)}
+.cat:hover .catim img{transform:none}
+
+/* ===== PRODUCT CARDS: arch window ===== */
+.prod{border:0;border-radius:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;gap:14px;overflow:visible}
+.prod:hover{transform:none;box-shadow:none;border-color:transparent}
+.prod .im{position:relative;display:block;aspect-ratio:3/3.7;background:transparent;border:0;overflow:visible}
+.prod .im::before{content:"";position:absolute;left:4%;right:4%;top:16%;bottom:0;border-radius:999px 999px 26px 26px;background:color-mix(in srgb,var(--t,#F4B63C) 30%,#FFF6E3);transition:background .35s,top .35s}
+.prod:hover .im::before{background:color-mix(in srgb,var(--t,#F4B63C) 62%,#FFF6E3);top:12%}
+.prod .im img,.prod .im svg{position:absolute;left:50%;bottom:6%;width:auto;height:80%;max-width:74%;margin:0;padding:0;object-fit:contain;translate:-50% 0;transform-origin:50% 100%;filter:drop-shadow(0 16px 14px rgba(30,27,75,.3));transition:transform .45s cubic-bezier(.2,1.2,.4,1)}
+.prod .im svg{height:auto;width:62%}
+.prod:hover .im img,.prod:hover .im svg{transform:translateY(-10px) rotate(-3deg) scale(1.05)}
+.tag{background:var(--ink);color:var(--gold);rotate:0deg;top:6%;left:6%;font:700 12px "Hind Madurai";letter-spacing:.06em;padding:5px 12px;border-radius:100px;animation:none;z-index:3}
+.prod .meta{display:flex;flex-direction:column;gap:3px;padding:0 4px}
+.prod .kind{font:700 11px "Hind Madurai";letter-spacing:.16em;text-transform:uppercase;color:var(--hot)}
+.prod h4{font-size:clamp(17px,1.5vw,21px);line-height:1.15}
+.prod h4 a:hover{color:var(--hot)}
+.prod .wt{color:var(--body);font-weight:500;font-size:14px}
+.prod .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;margin-top:auto}
+.prod .price{padding-top:0;margin:0}
+.price b{font-size:clamp(21px,1.9vw,26px);color:var(--ink)}
+.price s{color:#9A8E7C}
+.plus{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--hot);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 #8E1519;font:700 18px "Hind Madurai";transition:transform .2s,box-shadow .2s,background .2s}
+.plus svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;transition:transform .3s}
+.plus:hover{background:var(--ink);box-shadow:0 4px 0 #000;transform:translateY(-2px)}.plus:hover svg{transform:rotate(90deg)}
+.plus:active{transform:translateY(3px);box-shadow:0 0 0 #000}
+.plus.added{background:var(--grn);box-shadow:0 4px 0 #14502B}
+.more{flex:none;font:700 14px "Hind Madurai";color:var(--ink);padding:10px 16px;border-radius:100px;box-shadow:inset 0 0 0 2px var(--ink);transition:background .2s,color .2s}
+.more i{font-style:normal;display:inline-block;transition:transform .2s}.more:hover{background:var(--ink);color:#fff}.more:hover i{transform:translateX(3px)}
+.soldout{font:700 13px "Hind Madurai";color:#9A8E7C;padding:10px 14px;border-radius:100px;box-shadow:inset 0 0 0 2px #CFC3AE}
+.stars{color:var(--hot)}
+
+/* ===== STORY, STEPS, OFFER, REVIEWS ===== */
+.band[style*="var(--sand)"]{background:var(--sand)!important}
+.band[style*="var(--cream)"]{background:var(--cream)!important}
+.heroart{border-radius:30px;background:var(--gold) url(../img/art/kolam-dark.svg);background-size:72px;border:2px solid var(--ink);box-shadow:0 10px 0 var(--ink)}
+.checks li::before{color:var(--hot);font-weight:800}
+.dark{background:var(--ink) url(../img/art/kolam-light.svg);background-size:72px;color:#D8D4F5}
+.dark .eb{color:var(--gold)}
+.step{background:#2B2660;border:2px solid #4A43A0;box-shadow:0 6px 0 #0F0D2E}
+.step:hover{background:#342E7E}
+.step .ic{background:var(--gold);border-color:#fff}.step .ic svg{stroke:var(--ink)}
+.step h4{color:#fff}
+.offer{background:var(--hot) url(../img/art/kolam-light.svg);background-size:72px;color:#FFE9E0}
+.offer h2{color:#fff;font-size:clamp(34px,4.4vw,56px)}
+.offer .pill{background:var(--gold);color:var(--ink)}
+.offer .btn.tur{box-shadow:0 5px 0 #5B0B0E}
+.offerart{border-color:rgba(255,255,255,.7);background:rgba(0,0,0,.12)}.offerart b{color:var(--gold)}
+.rev{border:2px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink)}
+.rev:hover{box-shadow:0 12px 0 var(--ink)}
+.av{background:var(--hot)}
+.who span{color:var(--hot)}
+details{border-bottom:2px dashed var(--line)}
+summary{font-size:18px}summary::after{color:var(--hot);font-weight:700}
+.news{border:2px solid var(--ink);box-shadow:0 8px 0 var(--ink);border-radius:26px}
+.news h2{font-size:clamp(30px,3.5vw,40px)!important}
+.wsban{border:2px solid var(--ink);box-shadow:0 8px 0 var(--ink);border-radius:26px}
+.wholesale{background:var(--cream)}
+
+/* ===== INNER PAGE HEADERS ===== */
+.phero{position:relative;background:var(--gold) url(../img/art/kolam-dark.svg);background-size:72px;color:#3A2E12;text-align:left;padding-bottom:clamp(90px,10vw,140px);overflow:hidden}
+.phero>*{max-width:1240px;margin-inline:auto}
+.phero h1{color:var(--ink);font-size:clamp(40px,6vw,84px);font-weight:900;line-height:.98}
+.phero .eb{color:var(--hot)}
+.phero p{font-size:19px;font-weight:500;margin-top:0;max-width:36em;margin-left:0}
+.phero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:clamp(70px,9vw,130px);background:url(../img/art/skyline-indigo.svg) center bottom/auto 100% repeat-x}
+.phero>*{position:relative;z-index:1}
+.filters button{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font:700 13px "Hind Madurai";letter-spacing:.06em}
+.filters button.on{background:var(--ink);color:var(--gold)}
+.tools input,.tools select{border:2px solid var(--ink);border-radius:100px;background:#fff}
+
+/* product detail */
+.pd .im{background:color-mix(in srgb,var(--t,#F4B63C) 38%,#fff);border:2px solid var(--ink);box-shadow:0 10px 0 var(--ink);border-radius:28px}
+.pd .im img{filter:drop-shadow(0 20px 20px rgba(30,27,75,.3))}
+.pd h1{font-size:clamp(34px,4.6vw,60px);font-weight:900}
+.pd .price b{font-size:40px}
+.save{background:var(--gold);color:var(--ink);font-weight:700}
+.qty{border:2px solid var(--ink)}
+.perks svg{stroke:var(--hot)}
+
+/* cart / checkout / account */
+.sum{background:#fff;border:2px solid var(--ink);box-shadow:0 8px 0 var(--ink);border-radius:24px}
+.sum .btn{width:100%}
+.progress{background:var(--sand)}.progress i{background:var(--hot)}
+.pay label:has(input:checked){border-color:var(--ink);background:#FFF1CC;box-shadow:0 4px 0 var(--ink)}
+.card{border:2px solid var(--ink);box-shadow:0 8px 0 var(--ink);border-radius:24px}
+.card.c{background:#fff;border:2px solid var(--ink)}
+.line .th,.mini .th{background:color-mix(in srgb,var(--gold) 35%,#fff);border:2px solid var(--ink)}
+.tabs button{border:2px solid var(--ink);font-family:"Hind Madurai"}.tabs button.on{background:var(--ink);color:var(--gold)}
+.ord{border:2px solid var(--ink);border-radius:18px}
+.st{background:var(--gold);color:var(--ink)}
+.fld input,.fld select,.fld textarea,input,select,textarea{border:2px solid var(--ink);font-family:"Hind Madurai"}
+.fld input:focus,input:focus,textarea:focus,select:focus{outline:3px solid var(--pink);outline-offset:1px}
+
+/* ===== FOOTER WITH SKYLINE ===== */
+.fsky{height:clamp(70px,10vw,140px);background-image:url(../img/art/skyline-indigo.svg);background-repeat:repeat-x;background-position:center bottom;background-size:auto 100%;margin-bottom:-1px}
+footer .dark{background:var(--ink)}
+.fbody{background:var(--ink) url(../img/art/kolam-light.svg)!important;background-size:72px!important}
+footer h5{font-family:Fraunces,serif;color:var(--gold);font-size:20px}
+footer li::before{color:var(--pink)}
+.bot{background:#14123A}
+.logo.ft img{background:var(--cream);border:2px solid var(--gold)}
+.totop{background:var(--ink);box-shadow:0 4px 0 #000;color:var(--gold)}
+.progbar{background:linear-gradient(90deg,var(--hot),var(--gold),var(--pink))}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .bz-in{grid-template-columns:1fr;padding-bottom:clamp(110px,24vw,170px)}
+  .bz-stage{max-width:520px;margin:10px auto 0}
+  .cats5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cat{min-height:300px}
+  .phero{text-align:left}
+}
+@media(max-width:560px){
+  .bazaar h1{font-size:clamp(42px,13vw,60px)}
+  .bazaar p{font-size:17px}
+  .bz-tag{font-size:13px}
+  .cat{min-height:250px;padding:16px 14px 0;border-radius:20px}
+  .cat h4{font-size:22px}.cat p{font-size:12.5px}
+  .slider .slides{border-radius:18px;box-shadow:0 0 0 2px var(--ink),0 8px 0 var(--ink)}
+  .btn{padding:13px 22px;font-size:15px}
+  .badge{left:-2%;top:2%}.burst{right:0;top:0}
+}
+@media(prefers-reduced-motion:reduce){.pk,.badge,.burst{animation:none!important}.pk{opacity:1}}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shipping Label | Nesswa</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:#EFEAE0;font:15px/1.5 Poppins,system-ui,sans-serif;color:#1D1A47}
+  .wrap{max-width:720px;margin:0 auto;padding:24px}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .bar h1{font-size:18px;margin:0}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:100px;padding:12px 22px;font:600 14px Poppins;cursor:pointer;background:#2B2660;color:#fff}
+  .btn:hover{background:#1D1A47}
+  .label{background:#fff;border:2px solid #1D1A47;border-radius:14px;padding:26px;margin-bottom:20px}
+  .label .top{display:flex;justify-content:space-between;gap:16px;border-bottom:2px dashed #ccc;padding-bottom:14px;margin-bottom:14px}
+  .from b,.order b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8F8AA6;margin-bottom:4px}
+  .from p,.order p{margin:0;font-size:14px}
+  .order{text-align:right}
+  .order .oid{font:700 20px "Playfair Display",Georgia,serif;color:#2B2660}
+  .ship b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C9262B;margin-bottom:8px}
+  .ship .name{font:700 22px "Playfair Display",Georgia,serif;margin:0 0 6px}
+  .ship .addr{font-size:17px;margin:0 0 6px;max-width:30em}
+  .ship .phone{font-size:16px;font-weight:600}
+  .cod{display:inline-block;margin-top:14px;background:#C9262B;color:#fff;font-weight:700;padding:8px 16px;border-radius:8px;font-size:15px}
+  .items{margin-top:20px;border-top:1px solid #E8D9C0;padding-top:14px}
+  .items h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#8F8AA6}
+  .items ul{list-style:none;margin:0;padding:0;font-size:14px}
+  .items li{padding:4px 0;display:flex;justify-content:space-between;gap:10px}
+  .note{margin-top:14px;font-size:13px;color:#8F8AA6}
+  .err{background:#fff;border-radius:14px;padding:30px;text-align:center}
+  @media print{
+    body{background:#fff}
+    .bar,.note{display:none}
+    .wrap{padding:0;max-width:none}
+    .label{border:2px solid #000;border-radius:0;box-shadow:none;margin:0}
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <h1>Shipping Label</h1>
+    <button class="btn" onclick="window.print()">🖨️ Print Label</button>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="assets/js/settings.js"></script>
+<script>
+(function(){
+  const S = window.NESSWA_SETTINGS || {};
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const rs = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+  const out = document.getElementById("out");
+  function fail(msg){ out.innerHTML = `<div class="err"><p>${esc(msg)}</p></div>`; }
+  try {
+    const q = new URLSearchParams(location.search).get("o");
+    if (!q) return fail("No order data in this link.");
+    const o = JSON.parse(decodeURIComponent(escape(atob(q))));
+    const addrLines = [o.address.line1, o.address.line2, (o.address.city || "") + " " + (o.address.pin || ""), o.address.state].filter(Boolean).join(", ");
+    const itemsHtml = (o.items || []).map(i => `<li><span>${i.qty} × ${esc(i.name)} (${esc(i.size)})</span></li>`).join("");
+    out.innerHTML = `<div class="label">
+      <div class="top">
+        <div class="from"><b>Ship from</b><p>${esc(S.storeName || "Nesswa")}<br>${esc(S.address || "")}<br>${esc(S.phone || "")}</p></div>
+        <div class="order"><b>Order</b><p class="oid">${esc(o.id)}</p><p>${o.date ? new Date(o.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""}</p></div>
+      </div>
+      <div class="ship">
+        <b>Ship to</b>
+        <p class="name">${esc(o.address.name || o.customer?.name || "")}</p>
+        <p class="addr">${esc(addrLines)}</p>
+        <p class="phone">📞 ${esc(o.address.phone || o.customer?.phone || "")}</p>
+        ${o.method === "cod" ? `<span class="cod">COLLECT ${rs(o.total)} · CASH ON DELIVERY</span>` : `<span class="cod" style="background:#2F7D4A">PAID ONLINE · ${rs(o.total)}</span>`}
+      </div>
+      <div class="items">
+        <h4>Items (${(o.items || []).reduce((s, i) => s + i.qty, 0)})</h4>
+        <ul>${itemsHtml}</ul>
+      </div>
+    </div>
+    <p class="note">This label is generated from the order link sent to you by email. It is not a courier waybill — attach it to the package or print your courier's own label alongside it.</p>`;
+  } catch (e) { fail("This order link looks invalid or incomplete."); }
+})();
+</script>
+</body>
+</html>

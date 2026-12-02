@@ -1,0 +1,44 @@
+NESSWA STORE: PAYMENTS AND ORDER EMAILS (simple steps)
+======================================================
+Everything below is done by editing ONE file:  assets/js/settings.js
+(Open it in Notepad. Change only the text between the quote marks. Save.)
+
+A. ORDER EMAILS  (about 3 minutes)
+  1. In settings.js, set orderEmail to the email where you want orders.
+  2. Upload the site (see README.txt), then place one test order on your live site
+     with Cash on Delivery.
+  3. Open that email inbox. You will get an email from FormSubmit with a button
+     "Activate Form". Click it once. (Look in Spam if you can't find it.)
+  4. From now on:
+       - every order lands in your inbox with items, address and phone
+       - every customer gets a thank-you email automatically
+       - the Contact page and newsletter box also email you
+  Tip: the customer also sees a "Send order on WhatsApp" button after ordering.
+
+B. RAZORPAY ONLINE PAYMENT  (UPI, GPay, PhonePe, cards, netbanking)
+  1. Go to razorpay.com, sign up, and complete KYC (PAN, bank account).
+  2. Dashboard -> Account & Settings -> API Keys -> Generate Test Key.
+  3. Copy the "Key Id" (it starts with rzp_test_). Paste it into razorpayKeyId in
+     settings.js. NEVER paste the Key Secret.
+  4. Upload settings.js again. At checkout you will now see "Pay online".
+     Make a test payment (Razorpay shows test UPI / card details).
+  5. When KYC is approved: Generate a Live Key, replace rzp_test_ with the rzp_live_ Key Id,
+     upload settings.js again. You are live.
+  6. In Razorpay Dashboard -> Settings -> Payment Capture: choose "Automatic".
+
+  Important about safety: this simple site has no server, so before you pack an
+  online order, open the Razorpay Dashboard -> Payments and confirm that payment
+  shows as "Captured" for the same amount. Your order email shows the Razorpay
+  payment id for easy matching.
+
+C. CASH ON DELIVERY
+  codEnabled: true  keeps it on. codFee adds an extra charge if you want one.
+
+D. SHIPPING AND COUPONS
+  freeShippingAbove, shippingFee and coupons are in the same file.
+
+E. WHAT I COULD NOT DO FOR YOU
+  - Razorpay account / KYC and the FormSubmit activation click must be done by you.
+  - Customer accounts are stored in the customer's own browser (no server).
+    That is fine for starting out. If you want accounts that work on any device,
+    we can add a free Supabase database later.
