@@ -7,14 +7,14 @@ window.NESSWA_SETTINGS = {
   tagline: "Pure Masala",
 
   // Contact details shown on the site
-  phone: "+91 00000 00000",
-  whatsapp: "910000000000",        // country code + number, digits only (used for WhatsApp buttons and orders)
+  phone: "+91 99449 61230",
+  whatsapp: "919944961230",        // country code + number, digits only (used for WhatsApp buttons and orders)
   email: "hello@nesswaelitestore.com",
-  address: "Nesswa Masala, Your Street, Your City, India",
+  address: "6/164G, Rasampalayam Road, Poonampalayam, Manachanallur, Tiruchirappalli, Tamil Nadu 621009",
   hours: "Mon to Sat, 9:30 AM to 6:30 PM",
-  instagram: "https://instagram.com/",
-  facebook: "https://facebook.com/",
-  youtube: "https://youtube.com/",
+  instagram: "https://instagram.com/perricofoods",
+  facebook: "https://www.facebook.com/NESSWAmasala",
+  youtube: "https://www.youtube.com/@PerricoFoods",
 
   // ---- ORDER EMAILS ----
   // Every new order and contact message is emailed to this address (free, via FormSubmit.co).
