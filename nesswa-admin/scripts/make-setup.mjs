@@ -1,0 +1,143 @@
+// Builds supabase/nesswa-setup.sql: the schema (supabase/schema.sql) followed by NESSWA's starting
+// data: store settings, the NESSWA10 coupon and every product from the website's
+// assets/js/products.js, converted to the dashboard's product shape.
+//
+//   node scripts/make-setup.mjs        (or: npm run setup-sql)
+//
+// Re-running the SQL never overwrites anything already in the database (on conflict do nothing),
+// so prices and stock edited in the dashboard are safe.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+// The website files: the NESSWA folder next to this one, or the repository root when this folder sits inside it.
+const site = fs.existsSync(path.resolve(root, '../NESSWA')) ? path.resolve(root, '../NESSWA') : path.resolve(root, '..');
+
+// Starting stock for every pack size. The website never counted stock, so there is no real figure
+// to copy: set the true numbers at /admin/inventory before going live.
+const START_STOCK = 100;
+
+function loadSite() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(site, 'assets/js/settings.js'), 'utf8'), sandbox);
+  vm.runInNewContext(fs.readFileSync(path.join(site, 'assets/js/products.js'), 'utf8'), sandbox);
+  return { settings: sandbox.window.NESSWA_SETTINGS, products: sandbox.window.NESSWA_PRODUCTS, categories: sandbox.window.NESSWA_CATEGORIES };
+}
+
+const STOP = new Set(['and', '&', 'the', 'of']);
+const initials = (label) => String(label).split(/\s+/).filter((w) => w && !STOP.has(w.toLowerCase()))
+  .map((w) => w[0]).join('').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) || 'NW';
+// Root-relative, so the same path works on the website and inside /admin.
+const imageUrl = (rel) => (rel ? `/${rel.replace(/^\/+/, '')}` : '');
+
+export function toDashboardProduct(p) {
+  const sizes = p.variants.map((v) => v.size);
+  const firstImage = imageUrl(p.variants[0]?.image);
+  return {
+    id: p.id,
+    slug: p.id,
+    active: true,
+    category: p.cat,
+    best_seller: Boolean(p.best),
+    data: {
+      name: p.name,
+      productType: 'variant',
+      brand: 'NESSWA',
+      shortDescription: p.short ?? '',
+      fullDescription: p.desc ?? '',
+      categories: [p.cat],
+      categoryLabel: p.cat,
+      tags: p.tag ? [p.tag] : [],
+      tint: p.tint,
+      images: firstImage ? [{ url: firstImage }] : [],
+      attributes: [{ name: 'Size', values: sizes }],
+      variants: p.variants.map((v) => {
+        const onSale = Number(v.mrp) > Number(v.price);
+        return {
+          options: { Size: v.size },
+          sku: `NW-${initials(p.name)}-${String(v.size).toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
+          // The dashboard's "price" is the MRP and "sellingPrice" the price charged when lower.
+          price: onSale ? Number(v.mrp) : Number(v.price),
+          sellingPrice: onSale ? Number(v.price) : null,
+          stock: p.stock === false ? 0 : START_STOCK,
+          show: true,
+          ...(v.image ? { image: { url: imageUrl(v.image) } } : {}),
+        };
+      }),
+    },
+  };
+}
+
+const lit = (v) => `'${String(v).replace(/'/g, "''")}'`;
+const json = (v) => `${lit(JSON.stringify(v))}::jsonb`;
+
+function storeSettings(S, categories) {
+  const fee = Number(S.shippingFee) || 0;
+  const freeAbove = S.freeShippingAbove ?? null;
+  const row = (name, note, time) => ({ name, note, time, fee, freeAbove });
+  return {
+    name: 'NESSWA',
+    website: 'nesswaelitestore.com',
+    phone: S.phone,
+    email: S.email,
+    address: S.address,
+    hours: S.hours,
+    invoicePrefix: 'NW',
+    freeDeliveryMin: freeAbove,
+    deliveryFee: fee,
+    exchangeDays: 2,
+    payments: { online: true, cod: S.codEnabled !== false, codFee: Number(S.codFee) || 0, codMax: null },
+    delivery: {
+      homeDelivery: true,
+      outsideHomeState: true,
+      storePickup: false,
+      states: [
+        row('Tamil Nadu', 'All districts', '2–4 days'),
+        row('Puducherry', 'Puducherry, Karaikal', '3–5 days'),
+        row('Kerala', 'All districts', '3–5 days'),
+        row('Karnataka', 'All districts', '3–5 days'),
+        row('Andhra Pradesh', 'All districts', '4–6 days'),
+        row('All other states', 'Any state not listed above', '5–8 days'),
+      ],
+    },
+    banners: {
+      strip1: `🌶️ Free shipping on orders above ₹${freeAbove}`,
+      strip2: 'Use code NESSWA10 for 10% off your first order',
+      strip3: '',
+      heroBadge: '',
+    },
+    categoryList: categories.map((c) => ({ name: c.name, slug: c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') })),
+  };
+}
+
+function seedSql({ settings, products, categories }) {
+  const out = [];
+  out.push('-- ================================================================ starting data');
+  out.push('-- Generated by nesswa-admin/scripts/make-setup.mjs from the website files. Inserted only when');
+  out.push('-- missing, so running this again never undoes changes made in the dashboard.');
+  out.push('');
+  out.push(`insert into public.settings (key, value) values ('store', ${json(storeSettings(settings, categories))})`);
+  out.push('on conflict (key) do nothing;');
+  out.push('');
+  for (const [code, percent] of Object.entries(settings.coupons ?? {})) {
+    out.push(`insert into public.coupons (code, kind, percent, active) values (${lit(code)}, 'percent', ${Number(percent)}, true) on conflict (code) do nothing;`);
+  }
+  out.push('');
+  out.push(`-- ${products.length} products. Stock starts at ${START_STOCK} per pack size: set the real numbers at /admin/inventory.`);
+  products.forEach((p, i) => {
+    const r = toDashboardProduct(p);
+    // created_at is staggered so the dashboard lists them in the website's order.
+    out.push(`insert into public.products (id, slug, active, category, best_seller, data, created_at) values (${lit(r.id)}, ${lit(r.slug)}, true, ${lit(r.category)}, ${r.best_seller}, ${json(r.data)}, now() - interval '${products.length - i} minutes') on conflict (id) do nothing;`);
+  });
+  out.push('');
+  return out.join('\n');
+}
+
+const data = loadSite();
+const schema = fs.readFileSync(path.join(root, 'supabase/schema.sql'), 'utf8');
+const target = path.join(root, 'supabase/nesswa-setup.sql');
+fs.writeFileSync(target, `${schema.trimEnd()}\n\n${seedSql(data)}`);
+console.log(`Wrote ${path.relative(process.cwd(), target)}: schema + settings + ${Object.keys(data.settings.coupons ?? {}).length} coupon(s) + ${data.products.length} products.`);

@@ -1,0 +1,36 @@
+.printOnly { display: none; }
+
+/* ---- Invoice (shown only when printing) ---- */
+.invHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; padding-bottom: 18px; border-bottom: 2px solid #000; }
+.invBrand h1 { font-size: 26px; letter-spacing: 0.04em; margin: 0 0 6px; }
+.invBrand p { margin: 2px 0; font-size: 12px; line-height: 1.45; max-width: 340px; }
+.invMeta { text-align: right; flex: none; }
+.invMeta h2 { font-size: 22px; letter-spacing: 0.14em; margin: 0 0 8px; }
+.invMeta dl { display: grid; grid-template-columns: auto auto; gap: 3px 14px; margin: 0; font-size: 12px; justify-content: end; }
+.invMeta dt { color: #555; text-align: right; }
+.invMeta dd { margin: 0; font-weight: 700; text-align: right; }
+
+.invParties { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 22px 0 6px; }
+.invParties h3 { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #555; margin: 0 0 6px; }
+.invParties p { margin: 2px 0; font-size: 13px; line-height: 1.45; }
+
+.printTable { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; }
+.printTable th { text-align: left; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 9px 8px; background: #f0f0f0; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+.printTable td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+.printTable .colNo { width: 34px; color: #555; }
+.printTable .num, .invTotals .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.printTable th.num { text-align: right; }
+.printTable th:nth-child(4), .printTable td:nth-child(4) { width: 70px; }
+.printTable th:nth-child(5), .printTable td:nth-child(5) { width: 110px; }
+
+.invTotals { width: 280px; margin: 14px 0 0 auto; border-collapse: collapse; font-size: 13px; }
+.invTotals td { padding: 5px 8px; }
+.invTotals .grand td { padding-top: 10px; border-top: 2px solid #000; font-size: 16px; font-weight: 800; }
+
+.invThanks { margin: 44px 0 0; padding-top: 14px; border-top: 1px solid #ddd; text-align: center; font-size: 12px; color: #555; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .screenOnly { display: none; }
+  .printOnly { display: block; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

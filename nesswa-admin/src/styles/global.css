@@ -1,0 +1,57 @@
+:root {
+  /* NESSWA colours (the website's turmeric, deep indigo and cream). The names are AK's. */
+  --brand-yellow: #e8a317;
+  --brand-ink: #1d1a47;
+  --brand-ink-deep: #141233;
+  --bg-paper: #fbf6ec;
+  --bg-surface: #ffffff;
+  --bg-image-placeholder: #e7e3d8;
+  --bg-image-placeholder-alt: #d9d4c6;
+  --border-default: #ece2d0;
+  --text-strong: #3a3a3a;
+  --text-secondary: #6b6b6b;
+  --text-on-dark-muted: #9a9a9a;
+  --status-offer: #b8340d;
+  --status-success: #1a7a45;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Anton', 'Impact', sans-serif;
+  --gutter: 80px;
+  --radius-pill: 999px;
+}
+
+@media (max-width: 900px) {
+  :root { --gutter: 20px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { margin: 0; min-height: 100%; }
+
+body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--brand-ink);
+  background: var(--bg-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The admin panel hides its scrollbars (the storefront keeps them). The page still scrolls
+   normally by wheel, trackpad and keyboard — only the bar is hidden. AdminLayout adds this class
+   to <body> while it is mounted. The window keeps being the scroller so react-router's
+   ScrollRestoration still returns you to the top on navigation. */
+/* No visible scrollbars anywhere in the dashboard: the page, the sidebar, tables, pop-ups and side
+   panels. Everything still scrolls by wheel, trackpad, touch and keyboard. This stylesheet is only
+   loaded by the dashboard (NESSWA/admin), never by the website. */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+h1, h2, h3, h4, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+img { display: block; max-width: 100%; }
+input, select, textarea { font: inherit; color: inherit; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* Number fields: no up/down arrows (the numbers are typed), and no scroll-wheel changes. */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

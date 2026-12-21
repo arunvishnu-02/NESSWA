@@ -1,0 +1,51 @@
+/* Shared form + button primitives. Import with: import ui from '../styles/ui.module.css' */
+.page { padding: 56px var(--gutter) 96px; }
+.card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 28px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 24px; border-radius: var(--radius-pill);
+  border: 1.5px solid transparent; font-size: 14px; font-weight: 700; letter-spacing: 0.04em;
+}
+.btnYellow { composes: btn; background: var(--brand-yellow); color: var(--brand-ink); }
+.btnDark { composes: btn; background: var(--brand-ink); color: var(--bg-surface); }
+.btnDanger { composes: btn; background: var(--status-offer); color: #fff; }
+.btnDanger:hover { filter: brightness(0.92); }
+.btnOutline { composes: btn; background: var(--bg-surface); border-color: var(--border-default); color: var(--brand-ink); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.block { width: 100%; }
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 13px; font-weight: 600; }
+.input {
+  width: 100%; padding: 14px 16px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); font-size: 15px;
+}
+.input:focus { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+.invalid { border-color: var(--status-offer); }
+.error { font-size: 12px; color: var(--status-offer); }
+.hint { font-size: 12px; color: var(--status-success); }
+.muted { color: var(--text-secondary); }
+
+.pill { display: inline-block; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; background: #f7edc8; color: #8a6a00; }
+.pillGreen { composes: pill; background: #dff3e6; color: var(--status-success); }
+
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--status-offer); text-transform: uppercase; }
+.display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: 1; }
+
+@media (max-width: 900px) {
+  .page { padding-top: 32px; padding-bottom: 64px; }
+  .card { padding: 20px; }
+}
+
+/* Dropdowns: same box as the text fields, with the dashboard's own arrow instead of the browser's. */
+select.input {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  padding-right: 44px; cursor: pointer; color: var(--brand-ink); font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1a47' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 16px;
+  transition: border-color 0.15s;
+}
+select.input:hover:not(:disabled) { border-color: #cdbfa6; }
+select.input:disabled { cursor: not-allowed; color: var(--text-secondary); background-color: var(--bg-paper); opacity: 0.7; }
+select.input option, select.input optgroup { color: var(--brand-ink); font-weight: 500; }
+select.input optgroup { font-weight: 800; }

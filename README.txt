@@ -4,6 +4,7 @@ NESSWA STORE  —  simple website (no WordPress needed)
 WHAT'S INSIDE
   index.html, shop.html, product.html, about.html, contact.html,
   cart.html, checkout.html, account.html, order-success.html, policies.html
+  admin/                  <- the admin dashboard (nesswaelitestore.com/admin)
   assets/js/settings.js   <- your phone, WhatsApp, email, Razorpay key, shipping, coupons
   assets/js/products.js   <- your products, sizes, PRICES and photos
   assets/img/             <- your logo and product photos (already included)
@@ -27,6 +28,10 @@ PUT IT ON nesswaelitestore.com (Hostinger or any hosting)
   To change anything later: edit the file, upload it again, overwrite.
 
 PAYMENTS + ORDER EMAIL STEPS: see SETUP-GUIDE.txt
+
+ADMIN DASHBOARD (orders, products, prices, stock, coupons, reports): see DASHBOARD-SETUP.txt
+  Once it is set up, prices, products and shipping are changed in the dashboard,
+  not in products.js / settings.js.
 
 HOW ORDERS REACH YOU
   - Every order is emailed to "orderEmail" in settings.js (via FormSubmit, free).

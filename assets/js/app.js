@@ -1,6 +1,8 @@
 /* Nesswa store engine: header, footer, products, cart, login, checkout.
-   You normally never need to edit this file. Shop details live in settings.js,
-   products live in products.js. */
+   You normally never need to edit this file. Shop details live in settings.js.
+   When settings.js has supabaseUrl + supabaseKey, products, prices, stock, shipping, coupons and
+   the announcement bar come from the dashboard database (nesswaelitestore.com/admin) and orders
+   are saved there. Without them, products.js and settings.js are used as before. */
 (function () {
   const S = window.NESSWA_SETTINGS, P = window.NESSWA_PRODUCTS, CATS = window.NESSWA_CATEGORIES;
   const $ = (q, el = document) => el.querySelector(q);
@@ -14,6 +16,88 @@
   const page = document.body.dataset.page || "";
   const byId = id => P.find(p => p.id === id);
 
+  /* ---------- live data from the dashboard database (Supabase) ---------- */
+  const DB = S.supabaseUrl && S.supabaseKey ? { url: S.supabaseUrl.trim().replace(/\/+$/, ""), key: S.supabaseKey.trim() } : null;
+  function dbFetch(path, opts = {}) {
+    // Legacy "anon" keys are JWTs (eyJ...) and go in both headers; new publishable keys only in apikey.
+    const auth = /^eyJ/.test(DB.key) ? { Authorization: "Bearer " + DB.key } : {};
+    return fetch(DB.url + "/rest/v1/" + path, { ...opts, headers: { apikey: DB.key, ...auth, "Content-Type": "application/json", ...(opts.headers || {}) } })
+      .then(async r => { const body = await r.json().catch(() => null); if (!r.ok) throw new Error((body && (body.message || body.error)) || "HTTP " + r.status); return body; });
+  }
+  const rpc = (fn, args) => dbFetch("rpc/" + fn, { method: "POST", body: JSON.stringify(args) });
+  const num = v => (v === "" || v === null || v === undefined ? null : Number(v));
+  // Photos that came with the site are stored as /assets/...; keep them relative so pages work anywhere.
+  const assetUrl = u => String(u || "").replace(/^\/(?=assets\/)/, "");
+  const isSize = k => /^sizes?$/i.test(k);
+  // A dashboard product row in the shape the pages below use.
+  function fromRow(r) {
+    const d = r.data || {};
+    const cats = (d.categories && d.categories.length ? d.categories : [r.category]).filter(Boolean);
+    const img0 = assetUrl(d.images && d.images[0] && d.images[0].url);
+    let vars;
+    if (d.productType === "single") {
+      vars = [{ size: d.packSize || "Pack", price: Number(d.price) || 0, mrp: Number(d.oldPrice) || 0, image: img0, options: {}, left: parseInt(d.stock, 10) || 0 }];
+    } else {
+      vars = (d.variants || []).filter(v => v.show !== false).map(v => {
+        const o = v.options || {};
+        const price = num(v.sellingPrice) !== null && isFinite(v.sellingPrice) ? Number(v.sellingPrice) : Number(v.price) || 0;
+        const mrp = Number(v.price) || 0;
+        const label = Object.keys(o).sort((a, b) => isSize(a) - isSize(b) || a.localeCompare(b)).map(k => o[k]).join(" · ");
+        return { size: label || "Pack", price, mrp: mrp > price ? mrp : 0, image: assetUrl(v.image && v.image.url) || img0, options: o, left: parseInt(v.stock, 10) || 0 };
+      });
+    }
+    vars = vars.filter(v => v.price > 0);
+    return { id: r.id, name: d.name || r.id, cat: cats[0] || "Other", cats, tint: d.tint || "", tag: (d.tags || [])[0] || (r.best_seller ? "Top Selling" : ""),
+      best: !!r.best_seller, short: d.shortDescription || "", desc: d.fullDescription || d.shortDescription || "", variants: vars, stock: vars.some(v => v.left > 0) };
+  }
+  const inStock = v => v.left === undefined || v.left > 0;
+  // Before the database is set up, coupons come from settings.js as { CODE: percent }.
+  S.couponList = Object.entries(S.coupons || {}).map(([code, percent]) => ({ code, kind: "percent", percent, active: true, min_order: 0 }));
+  P.forEach(p => { p.cats = [p.cat]; });
+  function applySettings(v, coupons) {
+    if ("freeDeliveryMin" in v) S.freeShippingAbove = num(v.freeDeliveryMin);
+    if ("deliveryFee" in v) S.shippingFee = Number(v.deliveryFee) || 0;
+    const pay = v.payments || {};
+    if (pay.cod === false || pay.cod === true) S.codEnabled = pay.cod;
+    if ("codFee" in pay) S.codFee = Number(pay.codFee) || 0;
+    S.codMax = num(pay.codMax);
+    if (pay.online === false) S.razorpayKeyId = "";
+    S.delivery = v.delivery || null;
+    ["phone", "email", "address", "hours"].forEach(k => { if (v[k]) S[k] = v[k]; });
+    const b = v.banners || {};
+    const msgs = [b.strip1, b.strip2, b.strip3].filter(x => x && String(x).trim());
+    if (msgs.length) S.announcement = msgs.map(esc).join(" &nbsp;|&nbsp; ");
+    else if (v.banners) S.announcement = S.freeShippingAbove !== null ? esc(`Free shipping on orders above ${rs(S.freeShippingAbove)}`) : "Fresh masalas delivered across India";
+    S.couponList = coupons || [];
+    // Categories: the dashboard's order first, then any other category a product uses. The colour
+    // and one-line description still come from products.js when the name matches.
+    const meta = Object.fromEntries(CATS.map(c => [c.name.toLowerCase(), c]));
+    const palette = ["#C9262B", "#F4B63C", "#2F7D4A", "#7A4A2A", "#E86A9A", "#2B2660", "#0E8C8C"];
+    const names = [...(v.categoryList || []).map(c => c.name), ...P.map(p => p.cat)];
+    const list = [...new Set(names)].filter(n => P.some(p => p.cats.includes(n)))
+      .map((n, i) => ({ name: n, desc: (meta[n.toLowerCase()] || {}).desc || "", color: (meta[n.toLowerCase()] || {}).color || palette[i % palette.length] }));
+    CATS.splice(0, CATS.length, ...list);
+    Object.keys(CATCOL).forEach(k => delete CATCOL[k]); CATS.forEach(c => { CATCOL[c.name] = c.color; });
+  }
+  async function loadLive() {
+    if (!DB) return;
+    try {
+      const timeout = new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 8000));
+      const [rows, set, coupons] = await Promise.race([Promise.all([
+        dbFetch("products?select=*&active=eq.true&order=created_at.asc"),
+        dbFetch("settings?select=value&key=eq.store"),
+        dbFetch("coupons?select=*&active=eq.true")
+      ]), timeout]);
+      P.splice(0, P.length, ...rows.map(fromRow).filter(p => p.variants.length));
+      applySettings((set[0] || {}).value || {}, coupons);
+      S.live = true;
+    } catch (e) {
+      // The catalogue in products.js still shows, but orders are not taken with possibly old prices.
+      S.liveDown = true;
+      console.warn("[nesswa] could not load the shop data", e);
+    }
+  }
+
   /* ---------- icons & drawn product art (used when a photo is missing) ---------- */
   const ICON = {
     leaf: '<path d="M5 19c8 0 14-6 14-14C11 5 5 11 5 19zM5 19l8-8"/>', fire: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 3 2 3-5z"/>',
@@ -26,7 +110,7 @@
   };
   const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const ic = k => `<div class="ic">${svgI(k)}</div>`;
-  const CATCOL = Object.fromEntries(CATS.map(c => [c.name, c.color]));
+  const CATCOL = Object.fromEntries(CATS.map(c => [c.name, c.color]));  // refilled by applySettings()
   function pouch(c, name, w = 200) {
     return `<svg viewBox="0 0 200 240" width="${w}" role="img" aria-label="${esc(name)}"><ellipse cx="100" cy="228" rx="78" ry="9" fill="#000" opacity=".12"/><path d="M28 30h144l8 192H20z" fill="#FFF8EC"/><path d="M28 30h144v18H28z" fill="${c}"/><path d="M34 22h132v14H34z" fill="#1D1A47"/><path d="M150 30l8 192h22l-8-192z" fill="#000" opacity=".06"/><rect x="40" y="70" width="120" height="96" rx="8" fill="${c}"/><text x="100" y="98" text-anchor="middle" font-family="Playfair Display,serif" font-weight="700" font-size="17" fill="#FFF8EC" letter-spacing="2">NESSWA</text><text x="100" y="126" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="${name.length > 16 ? 9 : name.length > 12 ? 11 : 13}" fill="#FFF8EC">${esc(name)}</text><circle cx="100" cy="148" r="9" fill="#E8A317"/><text x="100" y="196" text-anchor="middle" font-family="Poppins" font-size="10" fill="#5C4A3D">FRESH · 100% PURE</text></svg>`;
   }
@@ -37,6 +121,37 @@
     return src ? `<img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" data-pid="${p.id}" onerror="__nwFallback(this)">` : pouch(CATCOL[p.cat] || "#2B2660", p.name, w);
   };
   const minPrice = p => Math.min(...p.variants.map(v => v.price));
+  const freeText = () => (S.freeShippingAbove === null || S.freeShippingAbove === undefined ? "" : `Free shipping over ${rs(S.freeShippingAbove)}`);
+
+  /* ---------- prices: the same rules the database uses when the order is placed ---------- */
+  const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  function couponCheck(code, lines, sub) {
+    const c = S.couponList.find(x => String(x.code).toUpperCase() === code);
+    const t = todayIST();
+    const auto = c && c.auto_schedule !== false;   // manual coupons ignore their dates
+    if (!c || c.active === false || (auto && c.starts_at && t < c.starts_at)) return { msg: "That code isn't valid." };
+    if ((auto && c.ends_at && t > c.ends_at) || (c.usage_limit !== null && c.usage_limit !== undefined && c.used_count >= c.usage_limit)) return { msg: "That code has expired." };
+    if (c.min_order > 0 && sub < c.min_order) return { msg: `This code needs a minimum order of ${rs(c.min_order)}.` };
+    let eligible = sub;
+    if (c.applies_to) {
+      const inC = l => (l.p.cats || [l.p.cat]).some(n => String(n).toLowerCase() === c.applies_to.toLowerCase());
+      if (!lines.some(inC)) return { msg: `This code only applies to ${c.applies_to}.` };
+      eligible = lines.filter(inC).reduce((a, l) => a + l.total, 0);
+    }
+    const disc = c.kind === "amount" ? Math.min(c.amount, eligible) : Math.round(eligible * c.percent / 100);
+    return { ok: true, disc, label: c.kind === "amount" ? `${rs(c.amount)} off` : `${c.percent}% off` };
+  }
+  // Shipping for a state, from the per-state table set at /admin/delivery (or the flat fee).
+  function shipRule(state) {
+    const st = S.delivery && S.delivery.states;
+    if (st && st.length) {
+      const k = String(state || "Tamil Nadu").toLowerCase();
+      const r = st.find(x => String(x.name).toLowerCase() === k) || st.find(x => x.name === "All other states") || {};
+      return { fee: num(r.fee) || 0, freeAbove: num(r.freeAbove) };
+    }
+    return { fee: Number(S.shippingFee) || 0, freeAbove: num(S.freeShippingAbove) };
+  }
+  const delivers = state => !S.delivery || (S.delivery.homeDelivery !== false && (S.delivery.outsideHomeState !== false || String(state).toLowerCase() === "tamil nadu"));
 
   /* ---------- cart ---------- */
   const cart = {
@@ -47,13 +162,15 @@
     clear() { this.save([]); store.set("coupon", ""); },
     count() { return this.items().reduce((a, i) => a + i.q, 0); },
     lines() { return this.items().map(i => { const p = byId(i.id), v = p.variants[i.v]; return { ...i, p, vr: v, total: v.price * i.q }; }); },
-    totals(payMethod) {
-      const sub = this.lines().reduce((a, l) => a + l.total, 0);
-      const code = store.get("coupon", ""); const pct = (S.coupons || {})[code] || 0;
-      const disc = Math.round(sub * pct / 100);
-      const ship = sub === 0 || sub - disc >= S.freeShippingAbove ? 0 : S.shippingFee;
+    totals(payMethod, state) {
+      const L = this.lines();
+      const sub = L.reduce((a, l) => a + l.total, 0);
+      const code = store.get("coupon", ""); const cc = code ? couponCheck(code, L, sub) : null;
+      const disc = cc && cc.ok ? cc.disc : 0;
+      const r = shipRule(state || ((auth.user() || {}).address || {}).state);
+      const ship = sub === 0 || (r.freeAbove !== null && sub - disc >= r.freeAbove) ? 0 : r.fee;
       const cod = payMethod === "cod" ? (S.codFee || 0) : 0;
-      return { sub, disc, code: pct ? code : "", pct, ship, cod, total: sub - disc + ship + cod };
+      return { sub, disc, code: cc && cc.ok ? code : "", couponLabel: cc && cc.ok ? cc.label : "", couponProblem: cc && !cc.ok ? cc.msg : "", ship, cod, freeAbove: r.freeAbove, total: sub - disc + ship + cod };
     }
   };
   function updateCount() { $$(".cnt").forEach(e => e.textContent = cart.count()); }
@@ -130,9 +247,9 @@
     const sizes = p.variants.length > 1 ? p.variants.map(x => x.size).join(" · ") : v.size;
     const from = p.variants.length > 1 ? "From " : "";
     const act = !p.stock ? `<span class="soldout">Sold out</span>`
-      : p.variants.length > 1 ? `<a class="more" href="product.html?id=${p.id}" aria-label="Choose size for ${esc(p.name)}">Sizes <i>→</i></a>`
+      : p.variants.length > 1 || !inStock(v) ? `<a class="more" href="product.html?id=${p.id}" aria-label="Choose size for ${esc(p.name)}">Sizes <i>→</i></a>`
       : `<button class="plus" data-add="${p.id}" data-done="✓" aria-label="Add ${esc(p.name)} to cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
-    return `<article class="prod" style="--t:${p.tint || "#F4B63C"}"><a class="im" href="product.html?id=${p.id}" aria-label="${esc(p.name)}">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}${art(p)}</a>
+    return `<article class="prod" style="--t:${p.tint || CATCOL[p.cat] || "#F4B63C"}"><a class="im" href="product.html?id=${p.id}" aria-label="${esc(p.name)}">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}${art(p)}</a>
 <div class="meta"><span class="kind">${esc(p.cat)}</span><h4><a href="product.html?id=${p.id}">${esc(p.name)}</a></h4><span class="wt">${esc(sizes)}</span></div>
 <div class="foot"><div class="price"><b>${from}${rs(minPrice(p))}</b>${v.mrp > v.price && !from ? `<s>${rs(v.mrp)}</s>` : ""}</div>${act}</div></article>`;
   }
@@ -147,7 +264,7 @@
   /* ---------- pages ---------- */
   const R = {};
   const tb = ([k, t, d]) => `<div class="tb">${ic(k)}<div><h4>${t}</h4><p>${d}</p></div></div>`;
-  const trustRow = () => [["leaf", "100% Natural", "Handpicked spices, no fillers"], ["fire", "Roasted Fresh", "Deep colour and real aroma"], ["truck", "Fast Delivery", `Free shipping over ${rs(S.freeShippingAbove)}`], ["shield", "Secure Checkout", "UPI, cards, netbanking & COD"]].map(tb).join("");
+  const trustRow = () => [["leaf", "100% Natural", "Handpicked spices, no fillers"], ["fire", "Roasted Fresh", "Deep colour and real aroma"], ["truck", "Fast Delivery", freeText() || "Across India in 3–7 days"], ["shield", "Secure Checkout", "UPI, cards, netbanking & COD"]].map(tb).join("");
 
   R.home = () => {
     $("#trust").innerHTML = trustRow();
@@ -167,7 +284,7 @@
     const el = $("#faqs"); if (!el) return;
     el.innerHTML = [["Are your masalas free from added colours and preservatives?", "Yes. Our masalas and powders are made from handpicked, roasted spices with no artificial colours or preservatives."],
       ["How do I store the masala?", "Keep the pack tightly closed in a cool, dry place away from sunlight. Use a dry spoon every time."],
-      ["Do you deliver across India?", `Yes, we ship across India. Most orders arrive in 3 to 7 working days. Shipping is free above ${rs(S.freeShippingAbove)}.`],
+      ["Do you deliver across India?", `Yes, we ship across India. Most orders arrive in 3 to 7 working days.${freeText() ? " " + freeText().replace("Free shipping over", "Shipping is free above") + "." : ""}`],
       ["Is Cash on Delivery available?", "Yes, Cash on Delivery is available. You can also pay online with UPI, cards and netbanking."],
       ["Do I need an account to order?", "No, you can check out as a guest. Creating a free account is optional and just lets you see your past orders later."],
       ["What if my order arrives damaged?", "Send us a photo on WhatsApp within 48 hours of delivery and we will replace it or refund you."]]
@@ -194,7 +311,7 @@
     $("#filters").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; filt = b.dataset.f; const u = new URL(location); filt === "All" ? u.searchParams.delete("cat") : u.searchParams.set("cat", filt); history.replaceState(0, "", u); $("#shoptitle").textContent = filt === "All" ? "All Nesswa Products" : filt; $("#shopsub").textContent = filt === "All" ? "Masalas, powders, pickles, tea, coffee and ghee." : (CATS.find(c => c.name === filt) || {}).desc; draw(); };
     $("#search").oninput = e => { term = e.target.value; draw(); };
     $("#sort").onchange = draw;
-    $("#shoptrust").innerHTML = [["truck", `Free shipping over ${rs(S.freeShippingAbove)}`, "Delivered in 3–7 days"], ["undo", "Easy replacements", "Damaged? We replace it free"], ["lock", "Secure payments", "UPI · Cards · Netbanking · COD"]].map(tb).join("");
+    $("#shoptrust").innerHTML = [["truck", freeText() || "Delivery across India", "Delivered in 3–7 days"], ["undo", "Easy replacements", "Damaged? We replace it free"], ["lock", "Secure payments", "UPI · Cards · Netbanking · COD"]].map(tb).join("");
     draw();
   };
 
@@ -202,18 +319,18 @@
     const p = byId(new URLSearchParams(location.search).get("id"));
     if (!p) { $("#pd").innerHTML = `<div class="empty">${ic("bag")}<h2>Product not found</h2><p><a class="btn" href="shop.html">Back to shop</a></p></div>`; return; }
     document.title = `${p.name} | ${S.storeName}`;
-    let vi = 0, qty = 1;
+    let vi = Math.max(0, p.variants.findIndex(inStock)), qty = 1;
     const draw = () => {
       const v = p.variants[vi];
       $("#pd").innerHTML = `<div class="crumbs"><a href="index.html">Home</a> / <a href="shop.html?cat=${encodeURIComponent(p.cat)}">${esc(p.cat)}</a> / ${esc(p.name)}</div>
-<div class="pd" style="--t:${p.tint || "#F4B63C"}"><div class="im">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}${art(p, v, 300)}</div>
+<div class="pd" style="--t:${p.tint || CATCOL[p.cat] || "#F4B63C"}"><div class="im">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}${art(p, v, 300)}</div>
 <div><span class="pill">${esc(p.cat)}</span><h1>${esc(p.name)}</h1><span class="stars">★★★★★</span>
 <div class="price"><b>${rs(v.price)}</b>${v.mrp > v.price ? `<s>${rs(v.mrp)}</s><span class="save">Save ${Math.round((1 - v.price / v.mrp) * 100)}%</span>` : ""}</div>
 <p>${esc(p.short)}</p>
-${p.variants.length > 1 ? `<div class="fld"><label>Pack size</label><div class="filters" style="margin:0" id="sizes">${p.variants.map((x, i) => `<button class="${i === vi ? "on" : ""}" data-i="${i}">${esc(x.size)} · ${rs(x.price)}</button>`).join("")}</div></div>` : `<p class="wt">Pack size: <b>${esc(v.size)}</b></p>`}
-<div class="row" style="align-items:center">${p.stock ? `<div class="qty"><button data-d="-1" aria-label="Less">−</button><input id="q" type="number" min="1" value="${qty}" aria-label="Quantity"><button data-d="1" aria-label="More">+</button></div>
+${p.variants.length > 1 ? `<div class="fld"><label>Pack size</label><div class="filters" style="margin:0" id="sizes">${p.variants.map((x, i) => `<button class="${i === vi ? "on" : ""}" data-i="${i}">${esc(x.size)} · ${inStock(x) ? rs(x.price) : "Sold out"}</button>`).join("")}</div></div>` : `<p class="wt">Pack size: <b>${esc(v.size)}</b></p>`}
+<div class="row" style="align-items:center">${p.stock && inStock(v) ? `<div class="qty"><button data-d="-1" aria-label="Less">−</button><input id="q" type="number" min="1" value="${qty}" aria-label="Quantity"><button data-d="1" aria-label="More">+</button></div>
 <button class="btn" data-add="${p.id}" data-v="${vi}" data-q="${qty}">Add to Cart</button><a class="btn ghost" href="cart.html" id="buynow">Buy Now</a>` : `<button class="btn" disabled>Out of stock</button>`}</div>
-<div class="perks"><span>${svgI("truck")} Free shipping on orders over ${rs(S.freeShippingAbove)}</span><span>${svgI("shield")} Cash on Delivery and secure online payment</span><span>${svgI("undo")} Damaged on arrival? Free replacement</span></div></div></div>
+<div class="perks"><span>${svgI("truck")} ${freeText() ? freeText().replace("over", "on orders over") : "Delivery across India"}</span><span>${svgI("shield")} Cash on Delivery and secure online payment</span><span>${svgI("undo")} Damaged on arrival? Free replacement</span></div></div></div>
 <div class="band" style="padding-inline:0"><div style="max-width:820px"><h2 style="font-size:30px;margin-bottom:12px">About this product</h2>${esc(p.desc).split(/\n\n+/).map(x => `<p>${x}</p>`).join("")}</div></div>`;
       $$("#sizes [data-i]").forEach(b => b.onclick = () => { vi = +b.dataset.i; draw(); });
       $$(".qty [data-d]").forEach(b => b.onclick = () => { qty = Math.max(1, qty + +b.dataset.d); draw(); });
@@ -229,49 +346,44 @@ ${p.variants.length > 1 ? `<div class="fld"><label>Pack size</label><div class="
       const L = cart.lines();
       if (!L.length) { $("#cartwrap").innerHTML = `<div class="empty">${ic("bag")}<h2>Your cart is empty</h2><p>Add some masala magic to your kitchen.</p><a class="btn" href="shop.html">Start Shopping →</a></div>`; return; }
       const T = cart.totals();
-      const left = S.freeShippingAbove - (T.sub - T.disc);
+      const left = T.freeAbove === null ? 0 : T.freeAbove - (T.sub - T.disc);
       $("#cartwrap").innerHTML = `<div class="cartg"><div>${L.map(l => `<div class="line"><a class="th" href="product.html?id=${l.p.id}">${art(l.p, l.vr, 60)}</a>
 <div><h4><a href="product.html?id=${l.p.id}">${esc(l.p.name)}</a></h4><span class="wt">${esc(l.vr.size)} · ${rs(l.vr.price)} each</span></div>
 <div class="r"><div class="qty sm"><button data-id="${l.id}" data-v="${l.v}" data-d="-1" aria-label="Less">−</button><input value="${l.q}" readonly aria-label="Quantity"><button data-id="${l.id}" data-v="${l.v}" data-d="1" aria-label="More">+</button></div><b style="color:var(--dark)">${rs(l.total)}</b><button class="rm" data-id="${l.id}" data-v="${l.v}">Remove</button></div></div>`).join("")}
 <p style="margin-top:20px"><a href="shop.html" style="color:var(--red);font-weight:600">← Continue shopping</a></p></div>
 <aside class="sum"><h3>Order Summary</h3>
-${left > 0 ? `<div style="font-size:14px">Add <b>${rs(left)}</b> more for free shipping</div><div class="progress"><i style="width:${Math.min(100, (T.sub - T.disc) / S.freeShippingAbove * 100)}%"></i></div>` : `<div class="msg good" style="font-size:14px">🎉 You've unlocked free shipping!</div>`}
+${T.freeAbove === null ? "" : left > 0 ? `<div style="font-size:14px">Add <b>${rs(left)}</b> more for free shipping</div><div class="progress"><i style="width:${Math.min(100, (T.sub - T.disc) / T.freeAbove * 100)}%"></i></div>` : `<div class="msg good" style="font-size:14px">🎉 You've unlocked free shipping!</div>`}
 <div class="rw"><span>Subtotal</span><span>${rs(T.sub)}</span></div>
 ${T.disc ? `<div class="rw" style="color:var(--grn)"><span>Discount (${esc(T.code)})</span><span>−${rs(T.disc)}</span></div>` : ""}
 <div class="rw"><span>Shipping</span><span>${T.ship ? rs(T.ship) : "Free"}</span></div>
 <div class="rw tot"><span>Total</span><span>${rs(T.total)}</span></div>
-<form class="coupon" id="cpf"><input id="cp" placeholder="Coupon code" value="${esc(T.code)}" aria-label="Coupon code"><button class="btn sm ghost">Apply</button></form><div class="msg" id="cpm"></div>
+<form class="coupon" id="cpf"><input id="cp" placeholder="Coupon code" value="${esc(T.code || store.get("coupon", ""))}" aria-label="Coupon code"><button class="btn sm ghost">Apply</button></form><div class="msg ${T.couponProblem ? "bad" : ""}" id="cpm">${esc(T.couponProblem)}</div>
 <a class="btn" href="checkout.html">Proceed to Checkout →</a>
 <p style="font-size:12px;text-align:center;margin:10px 0 0">🔒 UPI · Cards · Netbanking · Cash on Delivery</p></aside></div>`;
       $$(".qty [data-d]").forEach(b => b.onclick = () => { const l = L.find(x => x.id === b.dataset.id && x.v === +b.dataset.v); cart.setQty(l.id, l.v, l.q + +b.dataset.d); draw(); });
       $$(".rm").forEach(b => b.onclick = () => { cart.setQty(b.dataset.id, +b.dataset.v, 0); draw(); });
-      $("#cpf").onsubmit = e => { e.preventDefault(); const c = $("#cp").value.trim().toUpperCase(); if (!c) { store.set("coupon", ""); draw(); return; } if ((S.coupons || {})[c]) { store.set("coupon", c); draw(); $("#cpm").className = "msg good"; $("#cpm").textContent = `Code ${c} applied: ${S.coupons[c]}% off`; } else { $("#cpm").className = "msg bad"; $("#cpm").textContent = "That code isn't valid."; } };
+      $("#cpf").onsubmit = e => { e.preventDefault(); const c = $("#cp").value.trim().toUpperCase(); if (!c) { store.set("coupon", ""); draw(); return; } const ck = couponCheck(c, cart.lines(), cart.totals().sub); if (ck.ok) { store.set("coupon", c); draw(); $("#cpm").className = "msg good"; $("#cpm").textContent = `Code ${c} applied: ${ck.label}`; } else { $("#cpm").className = "msg bad"; $("#cpm").textContent = ck.msg; } };
     };
     draw();
   };
 
-  /* mirror every order into Supabase so the admin can see them all in one place (best-effort, never blocks checkout) */
-  const SB_URL = "https://fhccweyrggzhyeibpjnd.supabase.co";
-  const SB_KEY = "sb_publishable_5MfFNED9Zrklh0r_A2lXTA_mk2XP2wr";
-  let _sbClient, _sbLoading;
-  function getSupabase() {
-    if (_sbClient) return Promise.resolve(_sbClient);
-    if (_sbLoading) return _sbLoading;
-    _sbLoading = new Promise((resolve, reject) => {
-      if (window.supabase) { _sbClient = window.supabase.createClient(SB_URL, SB_KEY); return resolve(_sbClient); }
-      const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
-      s.onload = () => { _sbClient = window.supabase.createClient(SB_URL, SB_KEY); resolve(_sbClient); };
-      s.onerror = reject;
-      document.head.appendChild(s);
-    });
-    return _sbLoading;
-  }
-  function mirrorOrderToSupabase(o) {
-    getSupabase().then(sb => sb.from("orders").insert({
-      id: o.id, guest: !!o.guest, customer: o.customer, address: o.address, items: o.items,
-      totals: o.totals, method: o.method, status: o.status, note: o.note || null, payment_id: o.paymentId || null
-    })).catch(() => {});
+  /* what the database's order errors mean for the customer (see place_web_order in nesswa-setup.sql) */
+  function orderProblem(message) {
+    const m = String(message || "");
+    let x;
+    if ((x = /OUT_OF_STOCK:(\d+):(.*)/.exec(m))) return +x[1] ? `Only ${x[1]} left of ${x[2]}. Please reduce the quantity in your cart.` : `${x[2]} has just sold out. Please remove it from your cart.`;
+    if ((x = /GONE:(.*)/.exec(m))) return `${x[1]} is no longer available in that pack size. Please remove it from your cart.`;
+    if ((x = /TOTAL_CHANGED:([\d.]+)/.exec(m))) return `Prices have just changed: your total is now ${rs(+x[1])}. Please refresh the page and check your cart.`;
+    if ((x = /COUPON:min:([\d.]+)/.exec(m))) return `This coupon needs a minimum order of ${rs(+x[1])}.`;
+    if ((x = /COUPON:only:(.*)/.exec(m))) return `This coupon only applies to ${x[1]}.`;
+    if (/COUPON:expired/.test(m)) return "This coupon has expired or been fully used. Please remove it in your cart.";
+    if (/COUPON/.test(m)) return "This coupon code is not valid. Please remove it in your cart.";
+    if ((x = /NO_DELIVERY:(.*)/.exec(m))) return `Sorry, we don't deliver to ${x[1]} right now.`;
+    if (/COD_LIMIT/.test(m)) return "This order is too large for Cash on Delivery. Please pay online.";
+    if (/NO_PAYMENT/.test(m)) return "That payment method isn't available right now. Please choose another.";
+    if ((x = /BAD_FORM:(\w+)/.exec(m))) return { name: "Please enter your full name.", phone: "Please enter a valid 10-digit mobile number.", email: "Please enter a valid email.", address: "Please enter your full address.", pin: "Please enter a valid 6-digit PIN code.", state: "Please choose your state." }[x[1]] || "Please check your details.";
+    if (/BAD_CART/.test(m)) return "Something in your cart doesn't look right. Please check the quantities.";
+    return "We couldn't reach the shop just now. Check your internet and try again.";
   }
 
   /* send an email notification (orders, contact, newsletter) through FormSubmit */
@@ -287,6 +399,7 @@ ${T.disc ? `<div class="rw" style="color:var(--grn)"><span>Discount (${esc(T.cod
 
   R.checkout = () => {
     const u = auth.user();
+    if (S.liveDown && cart.count()) { $("#cowrap").innerHTML = `<div class="empty">${ic("bag")}<h2>We can't take orders online right now</h2><p>Please try again in a few minutes, or send us your order on WhatsApp.</p><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent("Hi, I'd like to order: " + cart.lines().map(l => l.q + " × " + l.p.name + " " + l.vr.size).join(", "))}">Order on WhatsApp</a></div>`; return; }
     if (!cart.count()) { $("#cowrap").innerHTML = `<div class="empty">${ic("bag")}<h2>Your cart is empty</h2><a class="btn" href="shop.html">Start Shopping →</a></div>`; return; }
     const a = (u && u.address) || {};
     const online = !!S.razorpayKeyId;
@@ -300,7 +413,7 @@ ${u ? "" : fld("email", "Email", "", 'required type="email" autocomplete="email"
 ${fld("line1", "House / flat, street", a.line1, 'required autocomplete="address-line1"')}
 ${fld("line2", "Area, landmark (optional)", a.line2, 'autocomplete="address-line2"')}
 <div class="f2">${fld("city", "City / town", a.city, 'required autocomplete="address-level2"')}${fld("pin", "PIN code", a.pin, 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code"')}</div>
-<div class="fld"><label for="state">State</label><select id="state" required>${["", "Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh", "Telangana", "Puducherry", "Maharashtra", "Delhi", "Gujarat", "West Bengal", "Other"].map(s => `<option ${s === (a.state || "Tamil Nadu") ? "selected" : ""} value="${s}">${s || "Choose state"}</option>`).join("")}</select></div>
+<div class="fld"><label for="state">State</label><select id="state" required>${["", ...STATES].map(s => `<option ${s === (a.state || "Tamil Nadu") ? "selected" : ""} value="${s}">${s || "Choose state"}</option>`).join("")}</select></div>
 <div class="fld"><label for="note">Order note (optional)</label><textarea id="note" rows="2" placeholder="Anything we should know?"></textarea></div></fieldset>
 <fieldset class="fs"><legend>Payment</legend><div class="pay">
 ${online ? `<label><input type="radio" name="pm" value="online" checked><div><b>Pay online</b><small>UPI, Google Pay, PhonePe, cards, netbanking (Razorpay)</small></div></label>` : ""}
@@ -309,15 +422,16 @@ ${S.codEnabled ? `<label><input type="radio" name="pm" value="cod" ${online ? ""
 <button class="btn" id="place" style="width:100%;justify-content:center">Place Order</button><div class="msg bad" id="err" role="alert"></div></form>
 <aside class="sum" id="cosum"></aside></div>`;
     const pm = () => ($('input[name="pm"]:checked') || {}).value;
+    const stateNow = () => $("#state").value || "Tamil Nadu";
     const drawSum = () => {
-      const T = cart.totals(pm());
+      const T = cart.totals(pm(), stateNow());
       $("#cosum").innerHTML = `<h3>Your Order</h3>${cart.lines().map(l => `<div class="mini"><div class="th">${art(l.p, l.vr, 40)}<em>${l.q}</em></div><div class="n"><b>${esc(l.p.name)}</b>${esc(l.vr.size)}</div><span>${rs(l.total)}</span></div>`).join("")}
 <div class="rw"><span>Subtotal</span><span>${rs(T.sub)}</span></div>${T.disc ? `<div class="rw" style="color:var(--grn)"><span>Discount (${esc(T.code)})</span><span>−${rs(T.disc)}</span></div>` : ""}
 <div class="rw"><span>Shipping</span><span>${T.ship ? rs(T.ship) : "Free"}</span></div>${T.cod ? `<div class="rw"><span>COD fee</span><span>${rs(T.cod)}</span></div>` : ""}
 <div class="rw tot"><span>Total</span><span>${rs(T.total)}</span></div><p style="font-size:13px;margin:12px 0 0"><a href="cart.html" style="color:var(--red)">Edit cart</a></p>`;
       $("#place").textContent = pm() === "online" ? `Pay ${rs(T.total)} securely` : `Place Order · ${rs(T.total)}`;
     };
-    $$('input[name="pm"]').forEach(r => r.onchange = drawSum); drawSum();
+    $$('input[name="pm"]').forEach(r => r.onchange = drawSum); $("#state").onchange = drawSum; drawSum();
 
     $("#cof").onsubmit = async e => {
       e.preventDefault(); $("#err").textContent = "";
@@ -331,23 +445,48 @@ ${S.codEnabled ? `<label><input type="radio" name="pm" value="cod" ${online ? ""
       const addr = Object.fromEntries(["name", "phone", "line1", "line2", "city", "pin", "state"].map(k => [k, $("#" + k).value.trim()]));
       const email = u ? u.email : $("#email").value.trim().toLowerCase();
       if (u) auth.update({ address: addr });
-      const method = pm(); const T = cart.totals(method);
+      const method = pm(); const T = cart.totals(method, addr.state);
+      if (!method) { $("#err").textContent = "Please choose how you'd like to pay."; return; }
+      if (!delivers(addr.state)) { $("#err").textContent = `Sorry, we don't deliver to ${addr.state} right now.`; return; }
+      if (method === "cod" && S.codMax !== null && S.codMax !== undefined && T.sub - T.disc > S.codMax) { $("#err").textContent = "This order is too large for Cash on Delivery. Please pay online."; return; }
       const order = { id: "NW" + Date.now().toString().slice(-8), date: new Date().toISOString(), customer: { name: addr.name, email, phone: addr.phone }, address: addr, note: $("#note").value.trim(), guest: !u,
         items: cart.lines().map(l => ({ id: l.id, name: l.p.name, size: l.vr.size, price: l.vr.price, qty: l.q })), totals: T, method, status: method === "cod" ? "Confirmed · COD" : "Paid" };
+      const busy = on => { $("#place").disabled = on; if (!on) drawSum(); else $("#place").textContent = "Placing order…"; };
       const finish = async paymentId => {
         if (paymentId) order.paymentId = paymentId;
         const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
         $("#place").disabled = true; $("#place").textContent = "Placing order…";
         const thanks = `Hi ${addr.name}, thank you for your ${S.storeName} order ${order.id}. Total: ${rs(T.total)} (${method === "cod" ? "Cash on Delivery, please keep the amount ready" : "paid online"}). We will pack it fresh and contact you on ${addr.phone} with delivery updates. Questions? WhatsApp us on ${S.phone}.`;
         await send(`New order ${order.id} · ${rs(T.total)} · ${method === "cod" ? "COD" : "PAID"}${order.guest ? " · GUEST" : ""}`, { ...orderEmailFields(order), email, name: addr.name }, thanks);
-        mirrorOrderToSupabase(order);
         cart.clear(); store.set("last", order.id); location.href = "order-success.html?id=" + order.id;
       };
+      if (method === "online" && !window.Razorpay) { $("#err").textContent = "Payment window could not load. Check your internet, or choose Cash on Delivery."; return; }
+
+      // With the dashboard database: the order (and its price) is decided there first.
+      let placed = null;
+      if (S.live) {
+        busy(true);
+        try {
+          placed = await rpc("place_web_order", { p: {
+            items: cart.lines().map(l => ({ productId: l.id, options: l.vr.options || {}, qty: l.q, name: l.p.name })),
+            form: { ...addr, email }, coupon: T.code || null, payment: method, note: order.note, expectedTotal: T.total } });
+        } catch (err) { busy(false); $("#err").textContent = orderProblem(err.message); return; }
+        order.id = placed.id; order.mobile = placed.mobile; order.totals.total = Number(placed.total);
+        if (placed.status === "Awaiting payment") order.status = "Payment being confirmed";
+      }
       if (method === "online") {
-        if (!window.Razorpay) { $("#err").textContent = "Payment window could not load. Check your internet, or choose Cash on Delivery."; return; }
-        new window.Razorpay({ key: S.razorpayKeyId, amount: T.total * 100, currency: "INR", name: S.storeName, description: "Order " + order.id,
+        busy(true);
+        new window.Razorpay({ key: S.razorpayKeyId, amount: Math.round(order.totals.total * 100), currency: "INR", name: S.storeName, description: "Order " + order.id,
           prefill: { name: addr.name, email, contact: addr.phone }, notes: { order: order.id }, theme: { color: "#2B2660" },
-          handler: r => finish(r.razorpay_payment_id), modal: { ondismiss: () => { $("#err").textContent = "Payment cancelled. You can try again or choose Cash on Delivery."; } } }).open();
+          handler: async r => {
+            if (placed) await rpc("web_order_paid", { p_id: placed.id, p_mobile: placed.mobile, p_token: placed.payToken, p_payment_id: r.razorpay_payment_id }).catch(() => {});
+            finish(r.razorpay_payment_id);
+          },
+          modal: { ondismiss: () => {
+            // Cancels the saved order and puts its stock back; trying again places a fresh one.
+            if (placed) rpc("web_order_unpaid", { p_id: placed.id, p_mobile: placed.mobile, p_token: placed.payToken }).catch(() => {});
+            busy(false); $("#err").textContent = "Payment cancelled, nothing was charged. You can try again or choose Cash on Delivery.";
+          } } }).open();
       } else finish();
     };
   };
@@ -375,7 +514,7 @@ ${S.codEnabled ? `<label><input type="radio" name="pm" value="cod" ${online ? ""
     const o = store.get("orders", []).find(x => x.id === id);
     if (!o) { $("#ok").innerHTML = `<div class="empty"><h2>Order not found</h2><a class="btn" href="account.html">My Orders</a></div>`; return; }
     $("#ok").innerHTML = `<div class="done">${ic("check")}<span class="pill">Order ${esc(o.id)}</span><h1 style="font-size:clamp(32px,4vw,44px);margin:14px 0">Thank you, ${esc(o.address.name.split(" ")[0])}!</h1>
-<p>Your order is ${o.method === "cod" ? "confirmed. Please keep <b>" + rs(o.totals.total) + "</b> ready to pay on delivery." : "paid and confirmed."} We'll call or WhatsApp you on <b>${esc(o.address.phone)}</b> with delivery updates.</p>
+<p>Your order is ${o.method === "cod" ? "confirmed. Please keep <b>" + rs(o.totals.total) + "</b> ready to pay on delivery." : o.mobile ? "paid. We're confirming your payment and will start packing it fresh." : "paid and confirmed."} We'll call or WhatsApp you on <b>${esc(o.address.phone)}</b> with delivery updates.</p>
 <div class="row" style="justify-content:center"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(waText(o))}">Send order on WhatsApp</a><a class="btn ghost" href="shop.html">Keep Shopping</a></div>
 <div class="card"><h3 style="font-size:22px;margin-bottom:10px">Order summary</h3>${o.items.map(i => `<div class="rw" style="display:flex;justify-content:space-between;gap:12px;margin:6px 0"><span>${i.qty} × ${esc(i.name)} (${esc(i.size)})</span><span>${rs(i.price * i.qty)}</span></div>`).join("")}
 <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-weight:600;color:var(--dark)"><span>Total</span><span>${rs(o.totals.total)}</span></div>
@@ -415,10 +554,17 @@ ${next ? `<p class="msg" style="font-size:14px;margin:0 0 14px;color:var(--dark)
       const orders = store.get("orders", []).filter(o => o.customer.email === u.email);
       const a = u.address || {};
       $("#acc").innerHTML = `<div class="tabs"><button class="${tab === "orders" ? "on" : ""}" data-t="orders">My Orders</button><button class="${tab === "addr" ? "on" : ""}" data-t="addr">Address</button><button class="${tab === "prof" ? "on" : ""}" data-t="prof">Profile</button><button data-t="out">Log out</button></div>
-${tab === "orders" ? (orders.length ? orders.map(o => `<div class="ord"><div class="h"><b>Order ${esc(o.id)}</b><span class="st ${o.method === "online" ? "paid" : ""}">${esc(o.status)}</span></div><div style="font-size:14px">${new Date(o.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · ${o.items.reduce((s, i) => s + i.qty, 0)} items · <b style="color:var(--dark)">${rs(o.totals.total)}</b></div><div style="font-size:14px;margin-top:6px">${o.items.map(i => `${i.qty} × ${esc(i.name)} (${esc(i.size)})`).join(", ")}</div><p style="margin:10px 0 0;font-size:14px"><a style="color:var(--red);font-weight:600" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent("Hi, I'd like an update on my order " + o.id)}">Track on WhatsApp →</a></p></div>`).join("") : `<div class="empty">${ic("bag")}<h3 style="font-size:24px">No orders yet</h3><p>Your orders will appear here.</p><a class="btn" href="shop.html">Start Shopping →</a></div>`)
+${tab === "orders" ? (orders.length ? orders.map(o => `<div class="ord"><div class="h"><b>Order ${esc(o.id)}</b><span class="st ${o.method === "online" ? "paid" : ""}" data-ost="${esc(o.id)}">${esc(o.status)}</span></div><div style="font-size:14px">${new Date(o.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · ${o.items.reduce((s, i) => s + i.qty, 0)} items · <b style="color:var(--dark)">${rs(o.totals.total)}</b></div><div style="font-size:14px;margin-top:6px">${o.items.map(i => `${i.qty} × ${esc(i.name)} (${esc(i.size)})`).join(", ")}</div><p style="margin:10px 0 0;font-size:14px"><a style="color:var(--red);font-weight:600" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent("Hi, I'd like an update on my order " + o.id)}">Track on WhatsApp →</a></p></div>`).join("") : `<div class="empty">${ic("bag")}<h3 style="font-size:24px">No orders yet</h3><p>Your orders will appear here.</p><a class="btn" href="shop.html">Start Shopping →</a></div>`)
       : tab === "addr" ? `<div class="card" style="max-width:600px">${a.line1 ? `<p style="margin:0;color:var(--dark)"><b>${esc(a.name)}</b><br>${esc([a.line1, a.line2, a.city, a.state, a.pin].filter(Boolean).join(", "))}<br>📞 ${esc(a.phone)}</p><p style="font-size:14px">This address fills in automatically at checkout. You can change it there.</p>` : `<p style="margin:0">No saved address yet. It will be saved when you place your first order.</p>`}</div>`
       : `<div class="card" style="max-width:600px"><p style="margin:0;color:var(--dark)"><b>${esc(u.name)}</b><br>${esc(u.email)}<br>📞 ${esc(u.phone)}</p></div>`}`;
       $$(".tabs [data-t]").forEach(b => b.onclick = () => { if (b.dataset.t === "out") { auth.logout(); location.href = "index.html"; return; } tab = b.dataset.t; draw(); });
+      // Live status from the dashboard: order id + mobile is the lookup key.
+      if (S.live && tab === "orders") orders.filter(o => o.mobile).forEach(o => rpc("lookup_order", { p_id: o.id, p_mobile: o.mobile }).then(rows => {
+        const r = rows && rows[0]; const el = $(`[data-ost="${o.id}"]`); if (!r || !el) return;
+        const d = r.data || {};
+        el.textContent = { "Awaiting payment": d.paymentRef && d.paymentRef.paymentId ? "Payment being confirmed" : "Payment not completed", Processing: "Order placed", Accepted: "Accepted · packing soon",
+          Shipped: ["Shipped", d.courier, d.trackingId && "Tracking " + d.trackingId].filter(Boolean).join(" · "), Delivered: "Delivered", Cancelled: "Cancelled" }[r.status] || r.status;
+      }).catch(() => {}));
     };
     $("#acctitle").textContent = `Hello, ${u.name.split(" ")[0]}`;
     draw();
@@ -446,6 +592,16 @@ ${tab === "orders" ? (orders.length ? orders.map(o => `<div class="ord"><div cla
   };
   R.about = () => { $("#vals").innerHTML = [["leaf", "Purity", "Handpicked spices with no artificial colours or preservatives."], ["fire", "Real Flavour", "Roasted and blended for deep colour and bold aroma."], ["hands", "Made with Care", "Small batches, checked and packed fresh."]].map(([k, t, d]) => `<div class="val">${ic(k)}<h4>${t}</h4><p>${d}</p></div>`).join(""); };
 
+  const STATES = ["Tamil Nadu", "Puducherry", "Kerala", "Karnataka", "Andhra Pradesh", "Telangana", "Andaman and Nicobar Islands", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
+
   chrome();
-  ({ home: R.home, shop: R.shop, product: R.product, cart: R.cart, checkout: R.checkout, success: R.success, account: R.account, contact: R.contact, about: R.about }[page] || (() => {}))();
+  // Page content waits for the live catalogue; the header and footer are already on screen.
+  loadLive().then(() => {
+    if (S.live) {
+      const bar = $(".bar"); if (bar) bar.innerHTML = S.announcement;
+      const ul = $("footer h5 + ul"); if (ul) ul.innerHTML = CATS.map(c => `<li><a href="shop.html?cat=${encodeURIComponent(c.name)}">${esc(c.name)}</a></li>`).join("");
+      updateCount();
+    }
+    ({ home: R.home, shop: R.shop, product: R.product, cart: R.cart, checkout: R.checkout, success: R.success, account: R.account, contact: R.contact, about: R.about }[page] || (() => {}))();
+  });
 })();

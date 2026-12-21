@@ -1,0 +1,1143 @@
+/* Shared layout, table and form primitives for everything under /admin. */
+
+.shell { display: flex; min-height: 100vh; background: var(--bg-paper); }
+
+/* ---- Sidebar ---- */
+.sidebar {
+  width: 260px; flex: none; background: var(--brand-ink); color: #fff;
+  display: flex; flex-direction: column; padding: 24px 16px; gap: 4px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  /* Still scrolls on a short screen, just without the bar over the dark nav. */
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.sidebar::-webkit-scrollbar { width: 0; height: 0; }
+.brandRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; }
+/* Close button for the sidebar when it is the mobile drawer; hidden on desktop. */
+.drawerClose { display: none; }
+.brand img { height: 44px; width: auto; object-fit: contain; flex-shrink: 0; }
+.brandName { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.02em; line-height: 1; display: block; }
+.brandTag { font-size: 10px; color: var(--brand-yellow); letter-spacing: 0.1em; font-weight: 700; }
+
+.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.navItem {
+  display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; color: #cfcfcf; background: none; border: none; text-align: left; width: 100%;
+}
+.navItem:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.navActive, .navActive:hover { background: var(--brand-yellow); color: var(--brand-ink); }
+.navBadge {
+  margin-left: auto; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255,255,255,0.12); color: #fff;
+}
+.navActive .navBadge { background: rgba(14,14,14,0.18); color: var(--brand-ink); }
+.navBadgeAlert { background: var(--status-offer); color: #fff; }
+
+.sidebarFoot { display: flex; flex-direction: column; gap: 2px; padding-top: 12px; margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+.storeCard { margin-top: 16px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+.storeLive { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+.storeLive i { width: 8px; height: 8px; border-radius: 50%; background: #35d07f; display: inline-block; }
+.storeUrl { font-size: 12px; color: #9a9a9a; margin: 2px 0 10px; }
+.viewStoreBtn { display: block; text-align: center; background: var(--brand-yellow); color: var(--brand-ink); font-weight: 700; font-size: 13px; padding: 9px; border-radius: 10px; }
+
+/* ---- Topbar + main ---- */
+.main { flex: 1; min-width: 0; }
+/* Only holds the mobile drawer burger now — each page's own AdminPageHead carries the
+   search/notifications row (matches the Figma admin screens, where that row sits per-page
+   beside the title, not in a persistent bar above everything). Hidden on desktop so it doesn't
+   leave a blank strip above the page head. */
+.topbar { display: none; align-items: center; gap: 16px; padding: 16px var(--gutter) 0; }
+.topbarSearch { flex: none; width: 280px; display: flex; align-items: center; gap: 10px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; padding: 11px 16px; color: var(--text-secondary); }
+.topbarSearch input { border: none; outline: none; background: none; flex: 1; font-size: 14px; }
+.iconBtn { width: 42px; height: 42px; flex: none; display: grid; place-items: center; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; position: relative; }
+
+.notifyWrap { position: relative; }
+.notifyDot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--status-offer); }
+.notifyScrim { position: fixed; inset: 0; z-index: 29; background: transparent; }
+.notifyPanel {
+  overscroll-behavior: contain;
+  position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: 300px; max-height: 360px; overflow-y: auto;
+  background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  padding: 8px; display: flex; flex-direction: column; gap: 2px;
+}
+.notifyHead { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); padding: 8px 10px 6px; }
+.notifyEmpty { font-size: 13px; color: var(--text-secondary); padding: 10px; }
+.notifyItem { text-align: left; font-size: 13px; font-weight: 600; padding: 10px; border-radius: 10px; background: none; border: none; }
+.notifyItem:hover { background: var(--bg-paper); }
+.ctaBtn { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-ink); color: #fff; font-weight: 700; font-size: 13px; padding: 12px 18px; border-radius: 12px; white-space: nowrap; }
+
+.content { padding: 32px 32px 64px; }
+/* Main column + narrower side column (dashboard charts, order detail). Stacks on small screens. */
+.splitGrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.pageHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.pageHeadTitle { min-width: 0; }
+.pageHeadTools { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
+.pageTitle { font-family: var(--font-body); font-size: 28px; font-weight: 800; line-height: 1.2; }
+.pageSub { color: var(--text-secondary); font-size: 13px; margin-top: 6px; }
+
+/* ---- KPI cards ---- */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpiCard { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 16px; padding: 18px 20px; }
+.kpiCard.dark { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+.kpiLabel { font-size: 13px; color: var(--text-secondary); }
+.kpiCard.dark .kpiLabel { color: #b8b8b8; }
+.kpiValue { font-family: var(--font-display); font-size: 30px; margin: 6px 0 8px; }
+.kpiDelta { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.kpiUp { color: var(--status-success); }
+/* The success green is tuned for white cards; on the ink card it needs lifting to stay legible. */
+.kpiCard.dark .kpiUp { color: #9fe0b9; }
+.kpiDown { color: var(--status-offer); }
+
+/* ---- Panels + tables ---- */
+.panel { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 16px; margin-bottom: 20px; }
+.panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--border-default); flex-wrap: wrap; }
+.panelHead h2, .panelHead h3 { font-size: 16px; }
+.panelBody { padding: 18px 22px; }
+
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th { text-align: left; font-size: 11px; letter-spacing: 0.06em; color: var(--text-secondary); text-transform: uppercase; padding: 10px 22px; background: var(--bg-paper); }
+.table td { padding: 14px 22px; border-top: 1px solid var(--border-default); vertical-align: middle; }
+.table tr:hover td { background: #fcfbf7; }
+.tableWrap { overflow-x: auto; }
+
+.tabs { display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-bottom: 1px solid var(--border-default); flex-wrap: wrap; }
+.tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--bg-paper); color: var(--text-strong); border: none; }
+.tabActive { background: var(--brand-ink); color: #fff; }
+.tabCount { font-size: 11px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(14, 14, 14, 0.08); color: var(--text-strong); }
+.tabActive .tabCount { background: var(--brand-yellow); color: var(--brand-ink); }
+.tabsSpacer { flex: 1; }
+
+/* Orders page filter row — a free-standing status-tabs pill group plus individually bordered
+   sort/date/export buttons, matching the Figma "Filters" frame exactly (not one merged card). */
+.ordersFiltersRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.statusTabs { display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; flex-wrap: nowrap; overflow-x: auto; min-width: 0; max-width: 100%; }
+.statusTab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; font-size: 14px; font-weight: 600; background: none; border: none; color: var(--brand-ink); cursor: pointer; white-space: nowrap; flex: none; }
+.statusTabActive { background: var(--brand-ink); color: #fff; }
+.statusTabCount { font-size: 12px; font-weight: 700; line-height: 1; padding: 2px 7px; border-radius: 999px; background: #f3f2ee; color: var(--brand-ink); }
+.statusTabActive .statusTabCount { background: var(--brand-yellow); color: var(--brand-ink); }
+.ordersFilterTools { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex: none; }
+/* Filter tabs as a dropdown (FilterDropdown.jsx) — only shown on mobile, where it replaces the
+   tabs. Its look lives in the mobile block at the end of this file. */
+.filterDrop { display: none; }
+.exportBtn { width: 46px; height: 44px; flex: none; display: grid; place-items: center; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 10px; }
+
+.nextBtn { padding: 8px 14px; border: none; border-radius: 9px; background: var(--brand-yellow); color: var(--brand-ink); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.nextBtn:disabled { opacity: 0.6; cursor: default; }
+.orderNote { margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; background: #ddf3e7; font-size: 14px; }
+.orderNoteBad { background: #fbe3dc; }
+
+.statusPill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.stPlaced { background: #fbf0d5; color: #8a5e00; }
+.stAccepted { background: #e9e4fb; color: #5a3fb5; }
+.stShipped { background: #e3ecfb; color: #2860c0; }
+.stDelivered { background: #ddf3e7; color: var(--status-success); }
+.stCancelled { background: #fbe3dc; color: var(--status-offer); }
+/* Coupon statuses. A coupon switched off and one past its end date both read as "done", so they
+   share the same neutral pill. */
+.stActive { composes: stDelivered; }
+.stScheduled { composes: stShipped; }
+.stExpired { background: #eeece6; color: var(--text-secondary); }
+.stOff { composes: stExpired; }
+
+/* Toolbar controls that sit alongside the status tabs (sort / date range / export) */
+.pillBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px;
+  font-size: 14px; font-weight: 700; background: var(--bg-surface); border: 1px solid var(--border-default); color: var(--brand-ink); white-space: nowrap;
+}
+.pillSelect { appearance: none; background: none; border: none; font: inherit; font-weight: 600; color: inherit; padding-right: 2px; }
+.pillSelect:focus { outline: none; }
+
+.groupRow td { background: var(--bg-paper); font-size: 12px; font-weight: 700; color: var(--text-secondary); padding: 8px 22px; border-top: none; }
+
+.headRow th { border-top: 1px solid var(--border-default); background: var(--bg-surface); }
+.clickRow { cursor: pointer; }
+
+.thumbSm { width: 40px; height: 40px; flex: none; border-radius: 8px; background: var(--bg-image-placeholder); overflow: hidden; display: block; }
+.thumbSm img { width: 100%; height: 100%; object-fit: cover; }
+.cellMain { display: flex; align-items: center; gap: 10px; }
+
+.menuWrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; background: var(--bg-surface);
+  border: 1px solid var(--border-default); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); z-index: 20; overflow: hidden;
+}
+.menuItem { display: block; width: 100%; text-align: left; padding: 10px 14px; font-size: 13px; background: none; border: none; }
+.menuItem:hover { background: var(--bg-paper); }
+.menuItemDanger { color: var(--status-offer); }
+
+.tableFoot { padding: 14px 22px; text-align: center; font-size: 12px; color: var(--text-secondary); }
+
+/* ---- Forms (composes with ui.module.css field/input/label where imported together) ---- */
+.formGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.formGrid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.actionsRow { display: flex; gap: 10px; padding: 18px 22px; border-top: 1px solid var(--border-default); }
+
+.iconAction { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; border: 0; background: none; border-radius: 9px; color: var(--text-secondary); }
+.iconAction:hover { background: var(--bg-paper); color: var(--brand-ink); }
+.rowActions { display: flex; gap: 6px; justify-content: flex-end; }
+
+.empty { padding: 48px 22px; text-align: center; color: var(--text-secondary); }
+
+/* ---- Modal ---- */
+.overlay { position: fixed; inset: 0; background: rgba(14,14,14,0.45); display: grid; place-items: center; padding: 20px; z-index: 50; }
+.modal { background: var(--bg-surface); border-radius: 18px; padding: 26px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+.modalHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+.switch { position: relative; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: #d8d4c6; flex: none; cursor: pointer; transition: background 0.15s; }
+.switch:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
+.switch:disabled { cursor: progress; opacity: 0.6; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.switchOn { background: var(--brand-ink); }
+.switchOn i { transform: translateX(16px); background: var(--brand-yellow); }
+
+/* ---- Product form ---- */
+.formLayout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+.formMain { display: flex; flex-direction: column; min-width: 0; }
+.formSide { display: flex; flex-direction: column; min-width: 0; }
+/* Variants/pricing run the full width of the form, under both columns. */
+.formFull { grid-column: 1 / -1; min-width: 0; }
+.sideActions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+.typeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.typeCard { text-align: left; border: 1.5px solid var(--border-default); border-radius: 12px; padding: 16px; background: var(--bg-surface); }
+.typeCard strong { display: block; font-size: 14px; margin-bottom: 4px; }
+.typeCard span { font-size: 12px; color: var(--text-secondary); }
+.typeCardOn { border-color: var(--brand-ink); background: var(--bg-paper); }
+
+.imgGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+.imgTile { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--bg-image-placeholder); }
+.imgTile img { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; padding: 0; }
+.imgCover { position: absolute; top: 6px; left: 6px; padding: 3px 9px; border-radius: 999px; background: var(--brand-ink); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
+.imgRemove { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 999px; background: rgba(14,14,14,0.65); color: #fff; display: grid; place-items: center; border: 0; }
+.dropzone {
+  aspect-ratio: 1; border: 1.5px dashed var(--border-default); border-radius: 10px; background: var(--bg-paper);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px;
+  color: var(--text-secondary); font-size: 11px; text-align: center; cursor: pointer;
+}
+.dropzone strong { font-size: 13px; color: var(--text-strong); }
+.dropzoneOn { border-color: var(--brand-ink); background: var(--bg-image-placeholder); }
+.dropzoneFull { aspect-ratio: auto; padding: 36px 16px; grid-column: 1 / -1; }
+
+.slugField { display: flex; align-items: center; flex-wrap: wrap; gap: 0; }
+.slugField span { color: var(--text-secondary); font-size: 14px; white-space: nowrap; }
+.slugField input { border: 0; outline: 0; flex: 1; min-width: 80px; font-size: 15px; padding: 0; background: none; }
+
+/* Variants — a full-width section below both form columns (Figma "Variants" frame). */
+.variantsPanel {
+  background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 24px;
+  display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px;
+}
+.variantsHead { display: flex; align-items: center; gap: 12px; }
+.variantsHead h3 { font-size: 17px; font-weight: 700; }
+.spacer { flex: 1; }
+
+/* Soft-bordered button (Add attribute); .ghostBtnDark is the ink-bordered one (Add <value>). */
+.ghostBtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px;
+  background: var(--bg-surface); border: 1px solid #d9d6cf; color: var(--brand-ink); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.ghostBtn:disabled { opacity: 0.45; }
+.ghostBtnDark { composes: ghostBtn; border-color: var(--brand-ink); padding: 6px 12px; }
+
+.attrGroup { display: flex; flex-direction: column; gap: 10px; }
+.attrLabelRow { display: flex; align-items: center; gap: 12px; }
+.attrLabelRow > span { font-size: 13px; font-weight: 600; }
+.attrRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.attrChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #f3f2ee; font-size: 13px; font-weight: 600; }
+.attrChip button { border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--text-secondary); }
+.attrSwatch { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.12); flex: none; }
+.attrEmpty { font-size: 13px; color: var(--text-secondary); }
+
+.priceAllRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.priceAllRow > span { font-size: 14px; font-weight: 600; }
+.priceAllInput { width: 140px; height: 30px; padding: 0 14px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); font-size: 14px; }
+
+.bulkApplyPanel { border: 1px solid var(--border-default); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; background: #f7f6f2; }
+.bulkApplyPanel h4 { font-size: 13px; font-weight: 700; margin: 0; }
+.bulkApplyCols { display: flex; gap: 24px; flex-wrap: wrap; }
+.bulkApplyCol { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 12px; }
+.bulkApplyRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bulkApplyLabel { width: 90px; flex: none; font-size: 14px; font-weight: 600; }
+.bulkImageRow { display: flex; align-items: center; gap: 10px; }
+.bulkImageThumb { width: 36px; height: 36px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-default); }
+.variantsNote { font-size: 12px; color: #6e6b61; }
+
+.variantTable { border: 1px solid var(--border-default); border-radius: 12px; overflow: hidden; }
+.variantRow { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
+.variantRow:first-child { border-top: 0; }
+.variantHead { background: #f7f6f2; border-top: 0; }
+.variantHead span { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: var(--text-secondary); }
+.colName { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.colSku { width: 170px; flex: none; font-size: 13px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.colPrice { width: 100px; flex: none; }
+.colStock { width: 90px; flex: none; }
+.colShow { width: 60px; flex: none; }
+.colActions { width: 40px; flex: none; display: flex; justify-content: flex-start; }
+.cellInput { width: 84px; padding: 6px 10px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--bg-surface); font-size: 13px; }
+.colStock .cellInput { width: 70px; font-weight: 600; }
+.outOfStock { color: var(--status-offer); }
+.rowHidden .colName, .rowHidden .colSku { opacity: 0.45; }
+
+.colImage { width: 44px; flex: none; }
+.imgPickBtn { width: 36px; height: 36px; padding: 0; border: 1px dashed var(--border-default); border-radius: 8px; background: var(--bg-surface); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; color: var(--text-secondary); }
+.imgPickBtn img { width: 100%; height: 100%; object-fit: cover; }
+.imgPickBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.imgPickPop { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: 4px; width: 176px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); }
+.imgPickPop img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+.imgPickPop img:hover { border-color: #111; }
+.imgPickNone { width: 100%; text-align: left; padding: 2px 2px 6px; font-size: 12px; font-weight: 600; color: var(--status-offer); background: none; border: none; cursor: pointer; }
+
+/* Popups for adding an attribute and its values (Figma "ADD SIZE" modal). */
+.sheet { background: var(--bg-surface); border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; max-height: 90vh; overflow-y: auto; }
+.sheetHead { display: flex; align-items: flex-start; gap: 12px; }
+.sheetHead h3 { flex: 1; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1; text-transform: uppercase; }
+.sheetClose { border: 0; background: none; padding: 0; color: var(--brand-ink); display: grid; place-items: center; }
+.sheetInput { height: 48px; padding: 0 14px; border: 1.5px solid var(--brand-ink); border-radius: 10px; background: var(--bg-surface); font-size: 16px; font-weight: 700; width: 100%; }
+.sheetInput::placeholder { font-weight: 400; color: var(--text-secondary); }
+.sheetActions { display: flex; gap: 10px; }
+.sheetCancel { flex: 1; height: 46px; border-radius: 10px; border: 1px solid #d9d6cf; background: var(--bg-surface); font-size: 14px; font-weight: 700; }
+.sheetSave { flex: 1; height: 46px; border-radius: 10px; border: 0; background: var(--brand-yellow); color: var(--brand-ink); font-size: 14px; font-weight: 700; }
+.sheetSave:disabled { opacity: 0.5; }
+
+.tagInput { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: 10px; }
+.tagInput input { border: 0; outline: 0; flex: 1; min-width: 90px; font-size: 14px; padding: 4px; background: none; }
+.tagChip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-paper); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tagChip button { border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--text-secondary); }
+
+.statusRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border-default); }
+.statusRow:first-child { border-top: 0; padding-top: 0; }
+.statusRow strong { display: block; font-size: 14px; }
+.statusRow small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+.applyRow { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+
+/* ---- Reports ---- */
+.kpiAccent { color: var(--brand-yellow); }
+.pillBtnOn { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+.customDates { display: flex; gap: 12px; align-items: flex-end; padding: 18px 22px; flex-wrap: wrap; }
+.customDates > label { flex: 1; min-width: 160px; }
+
+.chartCard {
+  background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 24px;
+  display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px;
+}
+.chartHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.chartHead h3 { font-size: 16px; font-weight: 700; }
+.cardSub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.cardNote { font-size: 12px; color: var(--text-strong); }
+
+.legend { display: flex; gap: 16px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-strong); }
+.legend i, .legendRow > i { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+
+/* Series colours, shared by the chart bars, the stacked payment bar and both legends. */
+.segInk { background: var(--brand-ink); }
+.segYellow { background: var(--brand-yellow); border: 1px solid var(--brand-ink); }
+.segWarning { background: #8a5e00; }
+.segInfo { background: var(--status-info, #2860c0); }
+
+.plot { display: flex; gap: 8px; height: 240px; }
+.axis {
+  width: 54px; flex: none; height: 216px; display: flex; flex-direction: column; justify-content: space-between;
+  font-size: 12px; color: var(--text-secondary);
+}
+.bars { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.barGroup { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+/* The pair is the full plot height so each bar's percentage height maps onto the axis. */
+.barPair { display: flex; align-items: flex-end; gap: 6px; height: 216px; }
+.bar { width: 34px; border-radius: 6px 6px 0 0; display: block; min-height: 2px; }
+.barRetail { background: var(--brand-ink); }
+.barCod { background: var(--brand-yellow); border: 1px solid var(--brand-ink); }
+.barLabel { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+.breakdownGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; align-items: start; }
+.reportCard {
+  background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 24px;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.reportCard h3 { font-size: 16px; font-weight: 700; }
+
+.sellerRow { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.rankBadge {
+  width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--bg-paper);
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+}
+.rankTop { background: var(--brand-yellow); }
+.sellerText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sellerText strong { font-size: 13px; font-weight: 700; }
+.sellerText small { font-size: 12px; color: var(--text-secondary); }
+.sellerRow b { font-size: 13px; white-space: nowrap; }
+
+.meterRow { display: flex; align-items: center; gap: 10px; }
+.meterLabel { width: 32px; flex: none; font-size: 12px; font-weight: 700; }
+.meterTrack { flex: 1; min-width: 0; height: 12px; border-radius: 6px; background: var(--bg-paper); overflow: hidden; }
+.meterTrack i { display: block; height: 12px; border-radius: 6px; background: #bdb8ab; }
+.meterValue { width: 36px; flex: none; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-strong); }
+
+.stackBar { display: flex; gap: 2px; height: 16px; border-radius: 8px; overflow: hidden; }
+.stackBar i { display: block; height: 16px; }
+.legendRow { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.legendRow span:first-of-type { color: var(--text-strong); font-weight: 500; }
+
+.trackRow { display: flex; flex-direction: column; gap: 6px; }
+.trackTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.trackTop strong { display: block; font-size: 13px; font-weight: 600; }
+.trackTop small { display: block; font-size: 12px; color: #6e6b61; margin-top: 1px; }
+.trackTop b { font-size: 13px; white-space: nowrap; }
+.track { height: 8px; border-radius: 4px; background: #edece8; overflow: hidden; }
+.track i { display: block; height: 8px; border-radius: 4px; background: var(--brand-ink); }
+
+/* ---- Confirm dialog ---- */
+.confirmModal { composes: modal; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+.confirmModal .modalHead { margin-bottom: 0; }
+.confirmText { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+
+/* ---- Customers ---- */
+.customerHead { display: flex; align-items: center; gap: 12px; }
+.customerHead strong { display: block; font-size: 18px; font-weight: 700; }
+.customerHead small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.avatar {
+  width: 48px; height: 48px; flex: none; border-radius: 999px; background: var(--brand-yellow);
+  display: grid; place-items: center; font-size: 16px; font-weight: 700; color: var(--brand-ink);
+}
+
+.statTiles { display: flex; gap: 10px; }
+.statTiles > div { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; background: var(--bg-paper); }
+.statTiles span { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.statTiles b { display: block; font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+.sideSection { display: flex; flex-direction: column; gap: 8px; }
+.sideSection h4 { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-secondary); margin: 0; }
+.sideSection > p { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text-strong); }
+.sideSection > p svg { flex: none; margin-top: 1px; }
+.sideDivider { height: 1px; background: var(--border-default); }
+
+.historyRow { display: flex; align-items: center; gap: 8px; }
+.historyRow > div:first-child { flex: 1; min-width: 0; }
+.historyRow strong { font-size: 14px; font-weight: 700; }
+.historyRow small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.historyRight { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.historyRight b { font-size: 14px; }
+
+.noteActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ---- Settings ---- */
+.settingsLayout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.settingsCol { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.miniBtn {
+  padding: 6px 12px; border-radius: 8px; border: 1px solid #d9d6cf; background: var(--bg-surface);
+  font-size: 13px; font-weight: 600; color: var(--brand-ink); cursor: pointer;
+}
+.miniBtnOn { background: var(--brand-yellow); border-color: var(--brand-yellow); }
+
+.codBox { display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: var(--bg-paper); }
+.codBox > label { flex: 1; min-width: 0; }
+
+.templateCard { background: var(--bg-paper); border: 2px solid transparent; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.templateEditing { border-color: var(--brand-yellow); }
+.templateHead { display: flex; align-items: center; gap: 6px; }
+.templateHead strong { font-size: 14px; font-weight: 700; }
+.templateText { font-size: 13px; line-height: 19px; color: var(--text-strong); white-space: pre-wrap; }
+.templateInput {
+  width: 100%; padding: 10px 12px; border: 1.5px solid var(--brand-ink); border-radius: 8px; background: var(--bg-surface);
+  font: inherit; font-size: 13px; line-height: 19px; resize: vertical;
+}
+.placeholderRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.placeholderRow span { font-weight: 600; }
+.waPreview {
+  background: #e8f7ec; border: 1px solid #cdebd6; border-radius: 10px; padding: 14px;
+  font-size: 13px; line-height: 19px; color: var(--text-strong); white-space: pre-wrap;
+}
+.placeholderRow code {
+  padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border-default); background: var(--bg-surface);
+  font-size: 12px; font-weight: 500; color: var(--text-strong);
+}
+
+/* ---- Delivery ---- */
+.cardHeadRow { display: flex; align-items: center; gap: 10px; }
+.cardHeadRow h3 { font-size: 16px; font-weight: 700; }
+.cardIcon { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--bg-paper); display: grid; place-items: center; }
+.settingRow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #eeece6; }
+.settingRow > div:first-child { flex: 1; min-width: 0; }
+.settingRow strong { display: block; font-size: 14px; font-weight: 600; }
+.settingRow small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+.localFields { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.localFields input { width: 130px; }
+.daysField { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-default); border-radius: 10px; padding: 0 12px; background: var(--bg-surface); }
+.daysField input { width: 46px; border: 0; outline: 0; background: none; padding: 9px 0; font-size: 14px; font-weight: 600; }
+.daysField span { font-size: 13px; color: var(--text-secondary); }
+.daysField:focus-within { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+
+.addStateSelect {
+  border: 1px solid #d9d6cf; border-radius: 8px; background: var(--bg-surface); padding: 7px 12px;
+  font-size: 13px; font-weight: 600; color: var(--brand-ink); cursor: pointer;
+}
+.addStateSelect:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.areaCell { display: flex; align-items: center; gap: 8px; }
+.areaCell strong { font-size: 14px; font-weight: 600; }
+.homeBadge { padding: 3px 8px; border-radius: 99px; background: var(--brand-yellow); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rowHome td { background: #fffde6; }
+.rowHome:hover td { background: #fdfadb; }
+
+/* ---- Start exchange modal ---- */
+.exchangeModal {
+  composes: modal;
+  max-width: 560px; display: flex; flex-direction: column; gap: 16px;
+}
+.windowNote {
+  display: block; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+  background: rgba(23, 122, 69, 0.1); color: var(--status-success);
+}
+.windowClosed { background: rgba(184, 52, 13, 0.1); color: var(--status-offer); }
+
+.exchangeStep { display: flex; flex-direction: column; gap: 10px; }
+.exchangeStep h4 { font-size: 14px; font-weight: 700; margin: 0; }
+.stepLabelRow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+
+.pickRow {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+  padding: 12px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface);
+}
+.pickRowOn { border: 1.5px solid var(--brand-ink); }
+.pickBox {
+  width: 20px; height: 20px; flex: none; border-radius: 5px; border: 1.5px solid #bfbdb5;
+  display: grid; place-items: center; color: var(--brand-yellow);
+}
+.pickBoxOn { background: var(--brand-ink); border-color: var(--brand-ink); }
+.pickThumb { width: 40px; height: 48px; flex: none; border-radius: 6px; background: var(--bg-image-placeholder); }
+.pickText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pickText strong { font-size: 14px; font-weight: 600; }
+.pickText small { font-size: 12px; color: #6e6b61; }
+
+.sizeGrid { display: flex; flex-wrap: wrap; gap: 8px; }
+.sizeChip {
+  width: 64px; padding: 8px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface);
+  display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+}
+.sizeChip strong { font-size: 14px; font-weight: 700; }
+.sizeChip small { font-size: 11px; color: #6e6b61; }
+.sizeChipOn { border: 1.5px solid var(--brand-ink); background: var(--brand-yellow); }
+.sizeChipOut, .sizeChip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.chipRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.reasonChip {
+  padding: 8px 14px; border-radius: 99px; border: 1px solid var(--border-default); background: var(--bg-surface);
+  font-size: 13px; font-weight: 600; color: var(--brand-ink); cursor: pointer;
+}
+.reasonChipOn { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+
+.methodRow { display: flex; gap: 10px; }
+.methodCard {
+  flex: 1; min-width: 0; padding: 12px; border-radius: 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border-default); background: var(--bg-surface); display: flex; flex-direction: column; gap: 2px;
+}
+.methodCard strong { font-size: 14px; font-weight: 600; }
+.methodCard small { font-size: 12px; color: #6e6b61; }
+.methodCardOn { border: 1.5px solid var(--brand-ink); background: #f3f1ec; }
+
+.exchangeSummary { background: #f3f1ec; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.exchangeSummary div { display: flex; justify-content: space-between; gap: 12px; }
+.exchangeSummary span { color: #6e6b61; }
+.exchangeSummary strong { font-weight: 600; text-align: right; }
+
+/* WhatsApp green is the one colour here that is not ours — it is the brand of the button's target. */
+.waBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px;
+  border: 0; border-radius: 10px; background: #25d366; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.waBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Coupons & offers ---- */
+.couponLayout { display: block; }
+.couponMain { min-width: 0; }
+
+/* The code reads as something you copy, so it is drawn as a tear-off chip rather than plain text. */
+.codeChip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px;
+  background: var(--bg-paper); border: 1px dashed var(--border-default);
+  font-size: 13px; font-weight: 700; color: var(--brand-ink);
+}
+.codeChip button { border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--text-secondary); cursor: pointer; }
+.codeChip button:hover { color: var(--brand-ink); }
+.rowPicked td { background: #fdf8d6; }
+.rowPicked:hover td { background: #fbf4c6; }
+.rowBtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+/* Right-hand New/Edit coupon card. */
+.sideCard {
+  background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 24px;
+  display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px;
+}
+.sideCardTitle { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1; text-transform: uppercase; letter-spacing: 0.04em; }
+.sideMeta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sideNote { font-size: 12px; color: #6e6a60; }
+.fieldRow { display: flex; gap: 10px; }
+.fieldRow > * { flex: 1; min-width: 0; }
+
+.segment { display: flex; gap: 4px; padding: 4px; background: var(--bg-paper); border-radius: 10px; }
+.segmentBtn { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+.segmentOn { background: var(--bg-surface); color: var(--brand-ink); }
+
+/* Input that carries its unit (% or ₹) inside the box, as a prefix the field is typed after. */
+.prefixInput { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); }
+.prefixInput > b { font-size: 14px; font-weight: 700; flex: none; }
+.prefixInput input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 13px 0; font-size: 14px; font-weight: 500; }
+.prefixInput:focus-within { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+
+.toggleRow { display: flex; align-items: center; gap: 10px; }
+.toggleRow strong { display: block; font-size: 14px; }
+.toggleRow small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.sideSplit { display: flex; gap: 10px; }
+.sideSplit > * { flex: 1; min-width: 0; }
+.dangerBtn {
+  display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border-radius: 10px;
+  background: var(--bg-surface); border: 1px solid rgba(184, 52, 13, 0.35); color: var(--status-offer); font-size: 14px; font-weight: 700;
+}
+
+/* Website banners card — the dark preview mirrors the live top strip. */
+.stripPreview {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px;
+  background: var(--brand-ink); color: var(--bg-surface); border-radius: 10px; padding: 10px 14px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-align: center; text-transform: uppercase;
+}
+.stripPreview i { width: 5px; height: 5px; border-radius: 50%; background: var(--brand-yellow); flex: none; }
+.bannerGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.burger { display: none; }
+
+@media (max-width: 1000px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .formGrid, .formGrid3 { grid-template-columns: 1fr; }
+  .formLayout { grid-template-columns: 1fr; gap: 0; }
+  /* Product form in one column: Basic details → Variants / Pricing → Organisation → Save → Status.
+     The side column's blocks join the main column (display: contents) so they can be ordered. */
+  .formSide { display: contents; }
+  .formMain { order: 1; }
+  .formFull { order: 2; }
+  .orgPanel { order: 3; }
+  .sideActions { order: 4; }
+  .statusPanel { order: 5; }
+  .couponLayout { grid-template-columns: 1fr; }
+  .sideCard { position: static; }
+  .bannerGrid { grid-template-columns: 1fr; }
+  .breakdownGrid { grid-template-columns: 1fr 1fr; }
+  .settingsLayout { grid-template-columns: 1fr; }
+  .codBox { flex-direction: column; }
+  .typeGrid { grid-template-columns: 1fr; }
+  .ordersFiltersRow { flex-wrap: wrap; }
+  .splitGrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .sidebar, .topbar, .scrim { display: none !important; }
+  .content { padding: 0; }
+}
+
+/* Right-hand drawer (New order, coupons): dark scrim over the whole screen, panel slides in. */
+.drawerScrim { position: fixed; inset: 0; z-index: 70; background: rgba(14, 14, 14, 0.5); animation: drawerFade 0.2s ease; }
+.drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(100vw, 480px); background: var(--bg-surface); overflow-y: auto; animation: drawerIn 0.25s ease; }
+.drawer .sideCard { position: static; border: 0; border-radius: 0; min-height: 100%; }
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes drawerFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Custom dropdown (staff role picker) */
+.dropdown { position: relative; }
+.dropdownBtn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); font-size: 14px; text-align: left; cursor: pointer; }
+.dropdownBtn:focus-visible, .dropdownBtn[aria-expanded="true"] { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+.dropdownBtn em { font-style: normal; color: var(--text-secondary); }
+.dropdownCaret { flex: none; transition: transform .15s; }
+.dropdownCaretOpen { transform: rotate(180deg); }
+.dropdownList { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; box-shadow: 0 12px 32px rgba(14, 14, 14, .14); }
+.dropdownItem { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.dropdownItem span { font-size: 12px; color: var(--text-secondary); }
+.dropdownItem:hover { background: #f6f4ec; }
+.dropdownItemOn { background: #fffde6; box-shadow: inset 3px 0 0 var(--brand-ink); }
+.dropdownBtn:disabled { background: var(--bg-paper); color: var(--text-secondary); cursor: not-allowed; }
+
+/* Focus ring sits inside the field edge instead of outside it, in side panels and pop-ups */
+.drawer input:focus, .drawer textarea:focus, .drawer select:focus,
+.modal input:focus, .modal textarea:focus, .modal select:focus { outline: 2px solid var(--brand-ink); outline-offset: -2px; }
+.drawer .prefixInput:focus-within, .modal .prefixInput:focus-within { outline: 2px solid var(--brand-ink); outline-offset: -2px; }
+.prefixInput input:focus { outline: 0; }
+.drawer .dropdownBtn:focus-visible, .drawer .dropdownBtn[aria-expanded="true"],
+.modal .dropdownBtn:focus-visible, .modal .dropdownBtn[aria-expanded="true"] { outline-offset: -2px; }
+
+/* More room under the last button of a side panel */
+.drawer .sideCard { padding-bottom: 56px; }
+
+/* Field warnings: red edge on the box, short red message under it */
+.fieldWarn { font-size: 12px; line-height: 1.4; color: var(--status-offer); }
+.inputBad, .invalidBox { border-color: var(--status-offer) !important; }
+.drawer .inputBad:focus, .modal .inputBad:focus, .drawer .invalidBox:focus-within, .modal .invalidBox:focus-within { outline-color: var(--status-offer); }
+
+.overlayTop { z-index: 90; }
+
+/* Customer details panel: the card is centred in the panel by auto margins, so there is the same space
+   above and below it; when it is taller than the screen the margins drop to 0 and the panel scrolls. */
+.drawerCenter { display: flex; flex-direction: column; }
+.drawer .centerCard { top: 0; flex: none; min-height: 0; margin: auto 0; padding: 48px 24px; }
+
+/* Smooth open and close for pop-ups and side panels. The closing classes are added by useClosing,
+   which removes the overlay once the animation has played. */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes drawerOut { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes popOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+.overlay { animation: fadeIn 0.18s ease; }
+.overlay > * { animation: popIn 0.2s ease; }
+.overlayOut { animation: fadeOut 0.22s ease forwards; pointer-events: none; }
+.overlayOut > * { animation: popOut 0.22s ease forwards; }
+.drawerScrimOut { animation: fadeOut 0.22s ease forwards; pointer-events: none; }
+.drawerOut { animation: drawerOut 0.22s ease forwards; }
+
+/* ==== Tablet and phone ==================================================================== */
+@media (max-width: 860px) {
+  /* Sidebar becomes a slide-in drawer, opened from the app bar. */
+  .sidebar {
+    position: fixed; left: 0; top: 0; z-index: 60; width: min(300px, 86vw); height: 100dvh;
+    padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 0.24s ease, visibility 0s linear 0.24s;
+  }
+  .sidebarOpen { transform: translateX(0); visibility: visible; transition: transform 0.24s ease, visibility 0s; box-shadow: 10px 0 30px rgba(0,0,0,0.3); }
+  .drawerClose {
+    display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px;
+    background: rgba(255,255,255,0.08); color: #fff; border: 0;
+  }
+  .navItem { padding: 13px 12px; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 55; animation: drawerFade 0.2s ease; }
+
+  /* App bar: menu button and brand, pinned while the page scrolls. */
+  .topbar {
+    display: flex; position: sticky; top: 0; z-index: 40; gap: 12px;
+    padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+    background: var(--bg-paper); border-bottom: 1px solid var(--border-default);
+  }
+  .burger {
+    display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px;
+    background: var(--bg-surface); border: 1px solid var(--border-default); color: var(--brand-ink);
+  }
+  .topbarBrand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--brand-ink); }
+  .topbarBrand img { height: 34px; width: auto; object-fit: contain; }
+  .topbarBrand .brandName { font-size: 19px; }
+  .topbarTag {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.1em; padding: 3px 7px; border-radius: 999px;
+    background: var(--brand-ink); color: var(--brand-yellow);
+  }
+
+  .content { padding: 20px 16px 48px; }
+
+  /* Page head: title on top, actions in a full-width row under it. */
+  .pageHead { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 18px; }
+  .pageTitle { font-size: 22px; }
+  .pageHeadTools { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 8px; }
+  .pageHeadTools > * { flex: 1 1 auto; justify-content: center; }
+  /* Staff portal (no app bar): a small Log out pinned to the top-right corner of the page head. */
+  .staffHead { position: relative; }
+  .staffHead .pageHeadTitle { padding-right: 104px; }
+  .staffHead .pageHeadTools { position: absolute; top: 0; right: 0; width: auto; }
+  .staffHead .pageHeadTools > * { flex: none; }
+  .staffLogout { height: 34px; padding: 0 10px; gap: 6px; font-size: 13px; border-radius: 9px; }
+  /* Notifications bell in the top-right corner of the app bar. */
+  .topbarEnd { margin-left: auto; display: flex; align-items: center; }
+  .topbarSearch { display: none; }
+  .notifyPanel { width: min(300px, calc(100vw - 32px)); }
+
+  /* Cards and panels: tighter padding. */
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .kpiCard { padding: 14px; border-radius: 14px; min-width: 0; }
+  .kpiLabel { font-size: 12px; }
+  .kpiValue { font-size: 22px; margin: 4px 0; overflow-wrap: anywhere; }
+  .panel { border-radius: 14px; margin-bottom: 16px; }
+  .panelHead { padding: 14px 16px; }
+  .panelBody { padding: 14px 16px; }
+  .tabs { padding: 12px 16px; }
+  .tableFoot { padding: 12px 16px; }
+  .actionsRow { padding: 14px 16px; flex-wrap: wrap; }
+  .chartCard, .reportCard, .variantsPanel { padding: 16px; border-radius: 14px; }
+  .breakdownGrid { grid-template-columns: 1fr; }
+  .bars { overflow-x: auto; justify-content: flex-start; }
+  .bar { width: 22px; }
+  .methodRow { flex-direction: column; }
+  .customDates { padding: 14px 16px; }
+  .customDates > label { min-width: 0; flex: 1 1 140px; }
+
+  /* Filter row: status tabs scroll sideways on their own line, tools wrap under them. */
+  .ordersFiltersRow { flex-direction: column; align-items: stretch; gap: 10px; }
+  .tabsSpacer { display: none; }
+  .statusTabs { scrollbar-width: none; }
+  .statusTabs::-webkit-scrollbar { display: none; }
+  .ordersFilterTools { flex-wrap: wrap; width: 100%; }
+  .ordersFilterTools > .prefixInput { flex: 1 1 100%; width: auto !important; }
+  .ordersFilterTools > .ctaBtn { flex: 1 1 auto; justify-content: center; }
+  /* Filter tabs become a dropdown (FilterDropdown.jsx): Orders, Customers, Coupons,
+     Reports, Products. */
+  .desktopOnly { display: none; }
+  .filterDrop { display: block; position: relative; width: 100%; }
+  .filterDropBtn {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 14px;
+    background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px;
+    color: var(--brand-ink); text-align: left; cursor: pointer;
+  }
+  .filterDropBtnOpen { position: relative; z-index: 36; border-color: var(--brand-ink); box-shadow: 0 0 0 1px var(--brand-ink); }
+  .filterDropLabel { flex: none; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); }
+  .filterDropValue { flex: 0 1 auto; min-width: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .filterDropCount {
+    flex: none; font-size: 12px; font-weight: 800; line-height: 1; padding: 4px 8px; border-radius: 999px;
+    background: var(--brand-yellow); color: var(--brand-ink);
+  }
+  .filterDropChev { flex: none; margin-left: auto; color: var(--text-secondary); transition: transform 0.18s ease; }
+  .filterDropChevOpen { transform: rotate(180deg); color: var(--brand-ink); }
+
+  .filterDropScrim { position: fixed; inset: 0; z-index: 34; background: rgba(14, 14, 14, 0.18); animation: fadeIn 0.15s ease; touch-action: none; }
+  .filterDropList {
+    position: absolute; z-index: 35; top: calc(100% + 6px); left: 0; right: 0;
+    margin: 0; padding: 6px; list-style: none; max-height: min(60vh, 420px); overflow-y: auto;
+    overscroll-behavior: contain; /* reaching the end of the list does not scroll the page */
+    background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(14, 14, 14, 0.18); animation: filterDropIn 0.16s ease;
+  }
+  .filterDropItem {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 10px 12px;
+    border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer;
+    font-size: 15px; font-weight: 600; color: var(--brand-ink);
+  }
+  .filterDropItem:active, .filterDropItem:focus-visible { background: var(--bg-paper); outline: none; }
+  .filterDropItemOn { background: #fffde6; box-shadow: inset 3px 0 0 var(--brand-ink); font-weight: 800; }
+  .filterDropItemOn:active, .filterDropItemOn:focus-visible { background: #fdf8d6; }
+  .filterDropItemLabel { flex: 1; min-width: 0; }
+  .filterDropItemCount {
+    flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; line-height: 1;
+    padding: 4px 8px; border-radius: 999px; background: #f3f2ee; color: var(--brand-ink);
+  }
+  .filterDropItemOn .filterDropItemCount { background: var(--brand-yellow); }
+  .filterDropTick { flex: none; width: 18px; display: grid; place-items: center; color: var(--brand-ink); }
+  /* Products: the dropdown sits inside the products panel, where the category tabs were. */
+  .filterDropInPanel { padding: 12px 16px; border-bottom: 1px solid var(--border-default); }
+  .filterDropInPanel .filterDropList { top: calc(100% - 6px); left: 16px; right: 16px; }
+  /* Bigger touch targets for the small icon buttons. */
+  .iconAction { width: 40px; height: 40px; }
+
+  /* Product variants: each variant is a card. Image, name and delete on top; then one
+     label / value line each for SKU, prices, stock and Show (labels from data-label). */
+  .variantTable { overflow: visible; }
+  .variantRow.variantHead { display: none; }
+  .variantHead + .variantRow { border-top: 0; }
+  .variantRow {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 12px;
+    padding: 14px 16px; border-radius: 0;
+  }
+  .variantRow .colImage { grid-column: 1; grid-row: 1; width: auto; }
+  .variantRow .colName { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 700; }
+  .variantRow .colActions { grid-column: 3; grid-row: 1; width: auto; justify-content: flex-end; }
+  .variantRow [data-label] {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: auto; min-height: 36px;
+    font-size: 14px; color: var(--text-strong);
+  }
+  .variantRow [data-label]::before {
+    content: attr(data-label); flex: 0 0 38%; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  }
+  .variantRow [data-label] .cellInput { flex: 1; min-width: 0; width: auto; max-width: 200px; padding: 8px 10px; }
+  .variantRow .colSku { overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+  .variantRow .colShow .switch { flex: none; }
+  .variantRow .imgPickPop { z-index: 25; }
+
+  /* Pop-ups become bottom sheets. */
+  .overlay { place-items: end stretch; padding: 0; }
+  .modal, .sheet {
+    max-width: none; width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0;
+    padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+  }
+  .overlay > * { animation: sheetUp 0.24s ease; }
+  .overlayOut > * { animation: sheetDown 0.22s ease forwards; }
+
+  /* Side panels fill the screen. */
+  .drawer { width: 100vw; }
+  .drawer .sideCard { padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .drawer .centerCard { padding: 40px 16px; }
+
+  /* 16px text in fields stops iPhone Safari zooming in on every tap. */
+  .shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .shell select, .shell textarea { font-size: 16px; }
+}
+
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheetDown { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes filterDropIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* ==== Phone: tables turn into stacked cards ============================================== */
+/* Each row is a card. The first cell (no data-label) is the card title; every other cell shows its
+   column name on the left (from data-label) and the value on the right. Action cells sit at the bottom. */
+@media (max-width: 640px) {
+  .tableWrap { overflow-x: visible; }
+  .table thead, .table .headRow { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tr { padding: 14px 16px; border-top: 1px solid var(--border-default); }
+  .table tbody > tr:first-child { border-top: 0; }
+  .table td { border-top: 0; padding: 3px 0; font-size: 14px; }
+  .table tr:hover td { background: none; }
+  .table td:first-child { font-size: 15px; padding-bottom: 8px; }
+  .table td[data-label] { position: relative; min-height: 28px; padding-left: calc(38% + 12px); overflow-wrap: anywhere; }
+  .table td[data-label]::before {
+    content: attr(data-label); position: absolute; left: 0; top: 4px; width: 38%;
+    font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--text-secondary);
+  }
+  .table td.cellActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; }
+  .table td.cellActions > div { justify-content: flex-start !important; flex-wrap: wrap; }
+  .table td:empty { display: none; }
+  .table td.empty { padding: 36px 0; text-align: center; font-size: 14px; }
+
+  .table .groupRow { padding: 0; }
+  .table .groupRow td { padding: 10px 16px; background: var(--bg-paper); font-size: 12px; }
+  .table .clickRow:active { background: #fcfbf7; }
+  .table .rowPicked { background: #fdf8d6; }
+  .table .rowHome { background: #fffde6; }
+  .table .rowPicked td, .table .rowPicked:hover td, .table .rowHome td, .table .rowHome:hover td { background: none; }
+  .rowActions { justify-content: flex-start; }
+
+  .fieldRow { flex-direction: column; }
+  .statTiles { flex-wrap: wrap; }
+  .statTiles > div { flex: 1 1 calc(50% - 5px); }
+}
+
+@media (max-width: 360px) {
+  .kpis { grid-template-columns: 1fr; }
+  .topbarTag { display: none; }
+}
+
+/* Orders toolbar (sort, date range, export): always one row, on every screen. The row is only as
+   wide as its buttons (fit-content); on a narrow phone the two dropdowns shrink and cut their text
+   short instead of wrapping onto a second line. */
+.ordersFilterTools.toolsOneRow { flex-wrap: nowrap; width: fit-content; max-width: 100%; min-width: 0; }
+.toolsOneRow > .pillBtn { flex: 0 1 auto; min-width: 0; padding: 0 12px; }
+.toolsOneRow > .pillBtn > svg { flex: none; }
+.toolsOneRow .pillSelect { min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.toolsOneRow > .exportBtn { flex: none; }
+/* On phones the two small icons go, so the labels fit in full on the one row. */
+@media (max-width: 480px) {
+  .ordersFilterTools.toolsOneRow { gap: 6px; }
+  .toolsOneRow > .pillBtn { padding: 0 10px; gap: 0; }
+  .toolsOneRow > .pillBtn > svg { display: none; }
+  .toolsOneRow > .exportBtn { width: 44px; }
+}
+
+.filterDropShort { display: none; }
+
+/* Compact dropdown for a toolbar (Orders sort and date range on mobile): sized like the other
+   toolbar buttons, with the same styled list as the Status dropdown. Mobile only — desktop
+   shows the plain selects, and .filterDrop is hidden there. */
+@media (max-width: 860px) {
+  .filterDrop.filterDropCompact { width: auto; flex: 0 1 auto; min-width: 0; }
+  .filterDropCompact .filterDropBtn { height: 44px; padding: 0 12px; gap: 8px; border-radius: 10px; }
+  .filterDropCompact .filterDropValue { flex: 0 1 auto; font-size: 15px; }
+  .filterDropCompact .filterDropChev { margin-left: 2px; }
+  .filterDropIcon { flex: none; display: grid; place-items: center; color: var(--brand-ink); }
+  .filterDropCompact .filterDropList { right: auto; width: max-content; min-width: max(100%, 200px); max-width: calc(100vw - 32px); }
+  .filterDropCompact .filterDropList.filterDropListEnd { left: auto; right: 0; }
+}
+@media (max-width: 480px) {
+  .filterDropCompact .filterDropBtn { padding: 0 10px; gap: 6px; }
+  .filterDropCompact .filterDropIcon { display: none; }
+  .filterDropCompact .filterDropLong { display: none; }
+  .filterDropCompact .filterDropShort { display: inline; }
+}
+
+/* Orders and Products on a phone: keep the card title on the left and the top-right
+   action cell beside it on the first row, so long names/IDs wrap onto the next line instead of
+   overlapping the buttons, and all data-label rows stack cleanly below. */
+@media (max-width: 640px) {
+  .table tr:has(> td.orderActions),
+  .table tr:has(> td.actionsTopRight) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .table tr:has(> td.orderActions) > td:first-child,
+  .table tr:has(> td.actionsTopRight) > td:first-child {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding-right: 8px;
+    overflow-wrap: anywhere;
+  }
+  .table tr:has(> td.orderActions) > td[data-label],
+  .table tr:has(> td.actionsTopRight) > td[data-label] {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+  }
+  .table td.cellActions.orderActions,
+  .table td.cellActions.actionsTopRight {
+    order: 2;
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+    padding: 0 0 6px;
+  }
+  .table td.cellActions.orderActions > div { flex-direction: row-reverse; flex-wrap: nowrap; }
+  .table td.cellActions.actionsTopRight > .rowActions { flex-wrap: nowrap; }
+}
+
+/* Phones: an action button that lines up with the values (right-hand column) of a table card,
+   instead of starting at the left edge — e.g. Inventory's Restock. */
+@media (max-width: 640px) {
+  .table td.cellActions.actionsInValueCol { padding-left: calc(38% + 12px); }
+}
+
+/* Phones: Export buttons show only the download icon (the word is hidden), as a square button. */
+@media (max-width: 860px) {
+  .pillBtn.iconOnlyMobile { width: 46px; padding: 0; gap: 0; flex: none; }
+  /* Coupons & offers: keep Status dropdown and Export button on one row on mobile. */
+  .ordersFiltersRow.filtersInlineMobile { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 8px; }
+  .filtersInlineMobile > .filterDrop { flex: 1; min-width: 0; width: auto; }
+  .filtersInlineMobile > .ordersFilterTools { width: auto; flex: none; }
+  .filtersInlineMobile .iconOnlyMobile { width: 48px; height: 48px; }
+}
+
+/* Phones: the coupon form in its side panel is compact enough to fit a normal phone screen with
+   no scrolling — short fields stay in pairs and the spacing is tighter. The panel still scrolls
+   when the screen is shorter than the form. */
+@media (max-width: 860px) {
+  .drawer .sideCard.couponForm { gap: 12px; padding-top: 14px; padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    /* Fill the whole screen with the fields kept close together and centred up and down: the title
+       moves with them (see below), and the spare height is split evenly above and below. When the
+       form is taller than the screen there is none to split, and it scrolls. */
+    min-height: 100%; justify-content: flex-start; }
+  /* The title sits just above the fields and is centred with them; the ✕ stays in the top-right
+     corner of the panel, so it is always in reach. */
+  .drawer .sideCard.couponForm > .modalHead { margin-top: auto; margin-bottom: 0 !important; }
+  .drawer .sideCard.couponForm > .modalHead > .iconAction { position: absolute; top: 12px; right: 12px; }
+  .drawer .sideCard.couponForm > :last-child { margin-bottom: auto; }
+  .couponForm .fieldRow { flex-direction: row; }
+  .couponForm label, .couponForm > div:not(.fieldRow):not(.modalHead) { gap: 6px; }
+  .couponForm input, .couponForm select { padding-top: 11px; padding-bottom: 11px; }
+  .couponForm .prefixInput input { padding-top: 11px; padding-bottom: 11px; }
+  .couponForm .segmentBtn { padding: 7px; }
+}
+/* Too narrow for two date boxes side by side: those pairs stack again (and the panel scrolls). */
+@media (max-width: 359px) {
+  .couponForm .fieldRow { flex-direction: column; }
+}
+
+/* More styled dropdowns for phones (FilterDropdown variants and SuggestInput): the same white card
+   and rows as the Status dropdown, so every list in the admin looks alike. */
+@media (max-width: 860px) {
+  .filterDropBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .filterDropPlaceholder { color: var(--text-secondary); }
+  .filterDropCompact .filterDropPlaceholder { color: var(--brand-ink); }
+  /* A list with too little room below opens upward instead. */
+  .filterDropList.filterDropListUp { top: auto; bottom: calc(100% + 6px); animation-name: filterDropUpIn; }
+
+  /* "icon": a square toolbar button showing only an icon (for example a sort button). */
+  .filterDrop.filterDropIconOnly { width: auto; flex: none; }
+  .filterDropIconOnly .filterDropBtn { width: 46px; height: 44px; padding: 0; justify-content: center; border-radius: 10px; }
+  .filterDropIconOnly .filterDropList, .filterDropIconOnly .filterDropList.filterDropListEnd { right: 0; left: auto; width: max-content; min-width: 200px; max-width: calc(100vw - 32px); }
+
+  /* "field": matches the form boxes (Coupon "Applies to"). */
+  .filterDropField .filterDropBtn { height: auto; min-height: 46px; padding: 11px 14px; border-radius: 10px; }
+  .filterDropField .filterDropValue { font-size: 16px; font-weight: 500; }
+
+  /* Typing box with suggestions (courier, product category). */
+  .suggestBox { position: relative; }
+  .suggestBox > input { width: 100%; }
+  .suggestList { left: 0; right: 0; z-index: 36; }
+  .suggestInTags { flex: 1; min-width: 90px; }
+  .suggestInTags > input { border: 0; outline: 0; font-size: 16px; padding: 4px; background: none; }
+}
+@keyframes filterDropUpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---- New order panel (NewOrderDrawer) ---- */
+.drawerWide { width: min(100vw, 560px); }
+.noSection { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border-default); }
+.noSection > h4 { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+.req { color: var(--status-offer); }
+.fieldErr { font-size: 12px; line-height: 1.4; color: var(--status-offer); }
+.noLine { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-paper); }
+.noLineRow { display: grid; grid-template-columns: minmax(0, 1fr) 72px 72px 34px; gap: 8px; align-items: center; }
+.noLineTotal { font-size: 14px; text-align: right; white-space: nowrap; }
+.noChoiceGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.noChoiceGrid .methodCard { text-align: left; }
+.noTotal { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-size: 15px; }
+.noTotal span, .noTotal strong { color: var(--brand-ink) !important; font-weight: 800 !important; }
+@media (max-width: 520px) {
+  .noLineRow { grid-template-columns: minmax(0, 1fr) 64px 34px; }
+  .noLineTotal { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+}
+
+/* Coupon rows open the details panel when clicked. */
+.rowClickable { cursor: pointer; }
+.rowClickable:hover td { background: var(--bg-paper); }
+
+/* ---- Select: the dashboard's own dropdown (Select.jsx) ---- */
+.selField {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--border-default);
+  border-radius: 10px; background: var(--bg-surface); font-size: 15px; font-weight: 500; color: var(--brand-ink); text-align: left;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.selPill {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--border-default);
+  border-radius: 10px; background: var(--bg-surface); font-size: 14px; font-weight: 600; color: var(--brand-ink); white-space: nowrap;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.selField:hover:not(:disabled), .selPill:hover:not(:disabled) { border-color: #cdbfa6; }
+.selField:focus-visible, .selPill:focus-visible, .selOpen { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+.selField:disabled, .selPill:disabled { cursor: not-allowed; background: var(--bg-paper); color: var(--text-secondary); opacity: 0.7; }
+.selInvalid { border-color: var(--status-offer) !important; }
+.selInvalid:focus-visible, .selInvalid.selOpen { outline-color: var(--status-offer); }
+.selValue { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selPlaceholder { color: var(--text-secondary); font-weight: 400; }
+.selIcon { flex: none; display: grid; place-items: center; color: var(--brand-ink); }
+.selChev { flex: none; color: var(--text-secondary); transition: transform 0.18s ease; }
+.selChevOpen { transform: rotate(180deg); color: var(--brand-ink); }
+.selList {
+  position: fixed; z-index: 140; margin: 0; padding: 6px; list-style: none; overflow-y: auto; background: var(--bg-surface);
+  border: 1px solid var(--border-default); border-radius: 12px; box-shadow: 0 16px 40px rgba(14, 14, 14, 0.18); animation: filterDropIn 0.14s ease;
+}
+.selGroup { padding: 10px 12px 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+.selItem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--brand-ink); cursor: pointer; }
+.selItemActive { background: var(--bg-paper); }
+.selItemOn { font-weight: 800; background: rgba(232, 163, 23, 0.14); }
+.selItemOn.selItemActive { background: rgba(232, 163, 23, 0.26); }
+.selItemOff { color: var(--text-secondary); cursor: not-allowed; opacity: 0.6; }
+.selItemLabel { flex: 1; min-width: 0; }
+.selItemHint { flex: none; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.selTick { flex: none; width: 18px; display: grid; place-items: center; color: var(--brand-ink); }
+.selEmpty { padding: 12px; font-size: 13px; text-align: center; color: var(--text-secondary); }
+
+/* ---- DateField: the dashboard's own date picker (DateField.jsx) ---- */
+.dfWrap { position: relative; display: flex; align-items: center; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); transition: border-color 0.15s; }
+.dfWrap:hover:not(.dfDisabled) { border-color: #cdbfa6; }
+.dfWrap:focus-within, .dfWrap.selOpen { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+.dfWrap.selInvalid:focus-within, .dfWrap.selInvalid.selOpen { outline-color: var(--status-offer); }
+.dfDisabled { background: var(--bg-paper); opacity: 0.65; }
+.dfBtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 0; background: none; font-size: 15px; font-weight: 500; color: var(--brand-ink); text-align: left; cursor: pointer; }
+.dfBtn:focus-visible { outline: none; }
+.dfBtn:disabled { cursor: not-allowed; }
+.dfIcon { flex: none; color: var(--text-secondary); }
+.dfPlaceholder { color: var(--text-secondary); font-weight: 400; }
+.dfClear { flex: none; width: 32px; height: 32px; margin-right: 8px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
+.dfClear:hover { background: var(--bg-paper); color: var(--brand-ink); }
+.dfPop { position: fixed; z-index: 140; width: 300px; padding: 14px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: 0 18px 44px rgba(14, 14, 14, 0.2); animation: filterDropIn 0.14s ease; }
+.dfHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dfNav { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--border-default); border-radius: 9px; background: var(--bg-surface); color: var(--brand-ink); cursor: pointer; }
+.dfNav:hover { background: var(--bg-paper); }
+.dfTitle { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.dfTitle strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
+.dfYear { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.dfYear button { padding: 0 4px; border: 0; background: none; font-size: 16px; line-height: 1; color: var(--brand-ink); cursor: pointer; }
+.dfGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.dfDow { padding: 6px 0; text-align: center; font-size: 11px; font-weight: 800; color: var(--text-secondary); }
+.dfDay { height: 36px; border: 0; border-radius: 9px; background: none; font-size: 13px; font-weight: 600; color: var(--brand-ink); cursor: pointer; }
+.dfDay:hover:not(:disabled) { background: var(--bg-paper); }
+.dfDay:disabled { color: #c9c4b6; cursor: not-allowed; }
+.dfOut { color: #a8a396; font-weight: 500; }
+.dfToday { box-shadow: inset 0 0 0 1.5px var(--brand-yellow); }
+.dfPicked, .dfPicked:hover:not(:disabled) { background: var(--brand-ink); color: #fff; }
+.dfFoot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-default); }
+.dfFoot button { padding: 6px 8px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 700; color: var(--brand-ink); cursor: pointer; }
+.dfFoot button:hover:not(:disabled) { background: var(--bg-paper); }
+.dfFoot button:disabled { color: #c9c4b6; cursor: default; }

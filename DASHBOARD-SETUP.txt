@@ -1,0 +1,68 @@
+NESSWA ADMIN DASHBOARD: ONE-TIME SETUP (about 15 minutes)
+==========================================================
+The dashboard lives at  nesswaelitestore.com/admin
+From there you manage orders, products, prices, stock, customers, coupons, shipping charges,
+reports and the announcement bar. Changes show on the website straight away.
+
+It needs a free Supabase database. Do these steps once.
+
+STEP 1. Create the database
+  1. Go to supabase.com and sign in (free plan is enough).
+  2. New project. Name: nesswa. Region: Mumbai (closest to your customers).
+     Choose a database password and keep it safe.
+  3. Wait about 2 minutes until the project is ready.
+
+STEP 2. Create the tables and load your products
+  1. In Supabase: SQL Editor -> New query.
+  2. Open this file in Notepad:   E:\neswa\nesswa-admin\supabase\nesswa-setup.sql
+     Select everything (Ctrl+A), copy, paste into the SQL Editor, click "Run".
+  3. It should say "Success. No rows returned".
+     Your 37 products, the NESSWA10 coupon and your shipping charges are now in the database.
+  (Safe to run again later: it never overwrites anything you changed in the dashboard.)
+
+STEP 3. Create your dashboard login
+  1. In Supabase: Authentication -> Users -> "Add user" -> "Create new user".
+     Enter your email and a strong password. Tick "Auto Confirm User". Click Create.
+  2. Back in SQL Editor -> New query, paste this line with YOUR email, then Run:
+
+     insert into public.admins (id, email, name) select id, email, 'Owner' from auth.users where email = 'you@example.com';
+
+  To add another person later: repeat this step with their email.
+  To remove someone:   delete from public.admins where email = 'their@email.com';
+
+STEP 4. Connect the website
+  1. In Supabase: Project Settings -> API (or "API Keys").
+     Copy the "Project URL" and the "anon public" key (it may be called "publishable key").
+     NEVER use the "service_role" or "secret" key.
+  2. Open  assets/js/settings.js  in Notepad and paste them:
+        supabaseUrl: "https://xxxxxxxx.supabase.co",
+        supabaseKey: "the anon / publishable key",
+  3. Save.
+
+STEP 5. Upload and try it
+  1. Upload the whole NESSWA folder to public_html like before (the new "admin" folder too,
+     including the hidden file admin/.htaccess).
+  2. Open nesswaelitestore.com/admin and log in with the email and password from Step 3.
+  3. Go to Inventory and set the real stock for each pack (every pack starts at 100).
+  4. Place one Cash on Delivery test order on the website. It appears in Orders.
+     Cancel it from the dashboard afterwards (the stock goes back automatically).
+
+HOW ORDERS WORK NOW
+  - Cash on Delivery: shows in Orders as "New". Accept it, Mark shipped (courier + tracking ID),
+    Mark delivered. Use "Send update on WhatsApp" on the order page to message the customer.
+  - Online (Razorpay): the order shows as "Awaiting payment" with a Razorpay payment ID.
+    This site has no server, so it cannot ask Razorpay itself whether the money arrived.
+    Open Razorpay -> Payments, check that payment ID shows "Captured" for the same amount,
+    then click "Payment checked: mark paid". Only then pack it.
+    If a customer closes the payment window, the order cancels itself and the stock goes back.
+    Unfinished online orders are cancelled automatically 30 minutes later.
+  - You still get the order email (FormSubmit) and the customer still gets the WhatsApp button.
+  - Prices are always worked out by the database, so a customer cannot change what they pay.
+
+AFTER SETUP
+  - products.js and the price/shipping/coupon lines in settings.js are no longer used by the
+    website (it reads the dashboard). They stay as a backup: if you empty supabaseUrl again,
+    the website goes back to them.
+  - Settings -> Backup -> Download makes an Excel copy of everything. Do it every week.
+  - Changing the dashboard itself (not its data) needs the source in E:\neswa\nesswa-admin:
+    run "npm run build" in E:\neswa, then upload the NESSWA/admin folder again.

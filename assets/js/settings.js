@@ -24,6 +24,18 @@ window.NESSWA_SETTINGS = {
   // (Check the Spam folder if you don't see it.)
   orderEmail: "hello@nesswaelitestore.com",   // <- CHANGE to your real email
 
+  // ---- DASHBOARD DATABASE (Supabase) ----
+  // Connects the website to the admin dashboard at nesswaelitestore.com/admin.
+  // Supabase -> your project -> Project Settings -> API: copy the "Project URL" and the
+  // "anon public" key (also called "publishable key") into the two lines below.
+  // NEVER paste the "service_role" / secret key here.
+  // While these are empty the shop works as before: products, prices, shipping and coupons
+  // come from this file and products.js, and orders arrive only by email.
+  // Once filled in, products, prices, stock, shipping, coupons and the announcement bar are
+  // managed in the dashboard, and the matching lines in this file are no longer used.
+  supabaseUrl: "https://gqqetwqisebkortxubbw.supabase.co",               // <- e.g. "https://abcdefghijkl.supabase.co"
+  supabaseKey: "sb_publishable_zV8p-P0pT51INenCe6FWNg_hOIs8uvl",                 // <- the anon / publishable key
+
   // ---- ONLINE PAYMENT (Razorpay: UPI, GPay, PhonePe, cards, netbanking) ----
   // 1. Create an account at razorpay.com and finish KYC.
   // 2. Dashboard -> Account & Settings -> API Keys -> Generate Key.

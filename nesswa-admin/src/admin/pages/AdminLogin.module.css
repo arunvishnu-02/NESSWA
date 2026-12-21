@@ -1,0 +1,35 @@
+.page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; background: var(--bg-paper); }
+
+.hero { background: var(--brand-ink); color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { height: 52px; width: auto; object-fit: contain; }
+.brand strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.02em; line-height: 1; margin-bottom: 4px; }
+.brand small { color: var(--brand-yellow); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+
+.heroBody h1 { font-size: 56px; margin-bottom: 16px; }
+.heroBody p { color: #bdbdbd; max-width: 380px; line-height: 1.6; }
+.heroFoot { color: #7a7a7a; font-size: 12px; }
+
+.formSide { display: flex; align-items: center; justify-content: center; padding: 40px; }
+.card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 20px; padding: 32px; }
+.card h2 { font-size: 30px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin-top: -6px; }
+.keep { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; }
+  .hero { display: none; }
+}
+
+/* Show / hide password */
+.passwordBox { position: relative; display: block; }
+.passwordBox input { width: 100%; padding-right: 52px; }
+.eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--text-secondary); cursor: pointer; }
+.eye:hover { color: var(--brand-ink); }
+.eye:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+
+/* Field warnings */
+.warn { font-size: 12px; line-height: 1.4; color: var(--status-offer); }
+.bad { border-color: var(--status-offer) !important; }
+.bad:focus { outline-color: var(--status-offer); }

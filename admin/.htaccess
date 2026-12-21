@@ -1,0 +1,15 @@
+# The dashboard is a single-page app: any /admin/... address that is not a real file opens
+# index.html, which then shows the right page. (Hostinger uses Apache/LiteSpeed, which reads this.)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /admin/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /admin/index.html [L]
+</IfModule>
+# Never let a browser keep an old copy of the page itself (the scripts have versioned names).
+<IfModule mod_headers.c>
+  <Files "index.html">
+    Header set Cache-Control "no-cache"
+  </Files>
+</IfModule>
