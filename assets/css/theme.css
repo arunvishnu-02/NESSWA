@@ -181,6 +181,44 @@ summary{font-size:18px}summary::after{color:var(--hot);font-weight:700}
 .fld input,.fld select,.fld textarea,input,select,textarea{border:2px solid var(--ink);font-family:"Hind Madurai"}
 .fld input:focus,input:focus,textarea:focus,select:focus{outline:3px solid var(--pink);outline-offset:1px}
 
+/* ===== FORM FIELDS (scoped: dropdowns + text inputs only; qty/radio/checkbox untouched) ===== */
+.fld input,.fld select,.fld textarea,.tools select,#nf input{
+  font-size:16px;line-height:1.4;min-height:48px;color:var(--ink);
+  transition:border-color .15s,box-shadow .15s,background-color .15s}
+.fld textarea{min-height:88px;resize:vertical}
+.fld input::placeholder,.fld textarea::placeholder,#nf input::placeholder{color:#8A87A8;opacity:1}
+/* dropdown: custom chevron, native arrow removed */
+.fld select,.tools select{
+  -webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;
+  padding-right:44px;text-overflow:ellipsis;white-space:nowrap;
+  background-color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' stroke='%231E1B4B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;background-size:14px 9px}
+.fld select:invalid{color:#8A87A8}            /* "Choose state" placeholder look */
+.fld select option{color:var(--ink)}
+.tools select{padding-right:44px;background-position:right 18px center}
+/* states */
+.fld input:hover,.fld select:hover,.fld textarea:hover,.tools select:hover,#nf input:hover{border-color:var(--hot)}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.tools select:focus,#nf input:focus{
+  border-color:var(--ink);outline:3px solid var(--pink);outline-offset:1px;box-shadow:0 3px 0 var(--ink)}
+.fld input.err,.fld select.err,.fld textarea.err{border-color:var(--hot);background-color:#FFF5F5;outline-color:transparent}
+.fld input:disabled,.fld select:disabled,.fld textarea:disabled{background-color:#F1EFF7;color:#8A87A8;cursor:not-allowed;border-color:#C9C6DC}
+.fld input[readonly]{background-color:#F8F7FC}
+.fld input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset;-webkit-text-fill-color:var(--ink)}
+.fld input[type=number]{-moz-appearance:textfield}
+.fld input[type=number]::-webkit-inner-spin-button,.fld input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media(max-width:560px){.f2{grid-template-columns:1fr}}
+/* contact form (#cf) uses bare inputs, give it the same behaviour */
+#cf input,#cf select,#cf textarea{font-size:16px;line-height:1.4;min-height:48px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+#cf textarea{min-height:110px;resize:vertical}
+#cf input::placeholder,#cf textarea::placeholder{color:#8A87A8;opacity:1}
+#cf select{-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;padding-right:44px;text-overflow:ellipsis;white-space:nowrap;background-color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' stroke='%231E1B4B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;background-size:14px 9px}
+#cf input:hover,#cf select:hover,#cf textarea:hover{border-color:var(--hot)}
+#cf input:focus,#cf select:focus,#cf textarea:focus{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+#cf input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset;-webkit-text-fill-color:var(--ink)}
+
 /* ===== FOOTER WITH SKYLINE ===== */
 .fsky{height:clamp(70px,10vw,140px);background-image:url(../img/art/skyline-indigo.svg);background-repeat:repeat-x;background-position:center bottom;background-size:auto 100%;margin-bottom:-1px}
 footer .dark{background:var(--ink)}
@@ -211,3 +249,14 @@ footer li::before{color:var(--pink)}
   .badge{left:-2%;top:2%}.burst{right:0;top:0}
 }
 @media(prefers-reduced-motion:reduce){.pk,.badge,.burst{animation:none!important}.pk{opacity:1}}
+
+/* ===== VALIDATION MESSAGES ===== */
+.ferr{display:flex;align-items:flex-start;gap:6px;color:#B3261E;font:600 12.5px/1.35 "Hind Madurai",sans-serif;margin-top:2px;animation:ferrIn .18s ease-out}
+.ferr::before{content:"!";flex:none;width:16px;height:16px;border-radius:50%;background:#B3261E;color:#fff;font:800 11px/16px sans-serif;text-align:center;margin-top:1px}
+#nf+.ferr{color:#FFB4AB;margin-top:8px}#nf+.ferr::before{background:#FFB4AB;color:var(--ink)}
+@keyframes ferrIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.fld [aria-invalid=true],#cf [aria-invalid=true],#nf [aria-invalid=true]{border-color:#B3261E;background-color:#FFF5F5}
+.fld [aria-invalid=true]:focus,#cf [aria-invalid=true]:focus,#nf [aria-invalid=true]:focus{outline-color:rgba(179,38,30,.35);box-shadow:0 3px 0 #B3261E}
+/* form-level message under the submit button */
+#err:not(:empty),#am:not(:empty){background:#FFF1F0;border:2px solid #B3261E;color:#B3261E;border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.ferr{animation:none}}
