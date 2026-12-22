@@ -14,6 +14,7 @@ export const RANGES = {
   year: 'This year',
 };
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dayMonth = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const piecesIn = (o) => o.items?.reduce((n, i) => n + (i.qty ?? 0), 0) ?? 0;
@@ -25,8 +26,12 @@ export function resolveRange(range, custom) {
   if (range === 'custom' && custom?.from && custom?.to) {
     const from = new Date(`${custom.from}T00:00:00`);
     const to = new Date(`${custom.to}T23:59:59`);
+    const y = from.getFullYear(); const m = from.getMonth();
+    // A year, a month or a day is compared with the one before it, not with a window of the same length.
+    if (custom.kind === 'year') return { from, to, previousFrom: new Date(y - 1, 0, 1), previousTo: new Date(y - 1, 11, 31, 23, 59, 59), label: String(y), compare: 'last year' };
+    if (custom.kind === 'month') return { from, to, previousFrom: new Date(y, m - 1, 1), previousTo: new Date(y, m, 0, 23, 59, 59), label: `${MONTH_NAMES[m]} ${y}`, compare: 'last month' };
     const span = Math.max(to - from, DAY);
-    return { from, to, previousFrom: new Date(from.getTime() - span), previousTo: from, label: `${dayMonth(from)} – ${dayMonth(to)}` };
+    return { from, to, previousFrom: new Date(from.getTime() - span), previousTo: from, compare: 'the day before', label: custom.from === custom.to ? `${dayMonth(from)} ${y}` : `${dayMonth(from)} – ${dayMonth(to)}` };
   }
   if (range === 'year') {
     const from = new Date(now.getFullYear(), 0, 1);
@@ -49,6 +54,13 @@ export function resolveRange(range, custom) {
 function buildBuckets(from, to) {
   const span = to - from;
   const buckets = [];
+  // A whole year: one bar per calendar month.
+  if (span > 300 * DAY) {
+    for (let m = 0; m < 12; m += 1) {
+      buckets.push({ start: new Date(from.getFullYear(), m, 1), end: new Date(from.getFullYear(), m + 1, 0, 23, 59, 59), label: MONTHS[m] });
+    }
+    return buckets;
+  }
   if (span <= 8 * DAY) {
     for (let t = startOfDay(from).getTime(); t <= to.getTime(); t += DAY) {
       const d = new Date(t);
@@ -189,3 +201,17 @@ export const shortInr = (n) => {
   if (n >= 1000) return `₹${Math.round(n / 1000)}K`;
   return `₹${n}`;
 };
+
+// The month-by-month list in the period picker: how many orders and how much money each month of a
+// year brought in. Counts the same orders the report counts (not cancelled, not awaiting payment).
+export function monthStats(orders, year) {
+  const stats = Array.from({ length: 12 }, () => ({ orders: 0, revenue: 0 }));
+  for (const o of orders) {
+    if (['Cancelled', 'Awaiting payment'].includes(o.status)) continue;
+    const d = new Date(o.createdAt);
+    if (d.getFullYear() !== year) continue;
+    stats[d.getMonth()].orders += 1;
+    stats[d.getMonth()].revenue += o.total ?? 0;
+  }
+  return stats;
+}

@@ -1,14 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useAdminOrders from '../useAdminOrders';
-import { RANGES, axisTop, buildReport, resolveRange, shortInr } from '../reportData';
+import { axisTop, buildReport, monthStats, resolveRange, shortInr } from '../reportData';
 import { exportExcel, exportPdf } from '../reportExport';
 import { inr } from '../../data/products';
 import { todayISO } from '../../data/coupons';
 import AdminPageHead from '../AdminPageHead';
-import FilterDropdown from '../FilterDropdown';
-import DateField from '../DateField';
+import PeriodPicker from '../PeriodPicker';
 import { CalendarIcon, DownloadIcon } from '../AdminIcons';
-import ui from '../../styles/ui.module.css';
 import styles from '../admin.module.css';
 
 const PAYMENT_TINTS = [styles.segInk, styles.segWarning, styles.segInfo, styles.segYellow];
@@ -40,52 +38,70 @@ function TrackRow({ label, sub, value, pct }) {
   );
 }
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n) => String(n).padStart(2, '0');
+const shortDate = (iso) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+
+// What the picker chose -> the dates the report covers.
+function datesOf({ year, month, day }) {
+  if (day) return { from: day, to: day, kind: 'day' };
+  if (month != null) {
+    const last = new Date(year, month + 1, 0).getDate();
+    return { from: `${year}-${pad(month + 1)}-01`, to: `${year}-${pad(month + 1)}-${pad(last)}`, kind: 'month' };
+  }
+  return { from: `${year}-01-01`, to: `${year}-12-31`, kind: 'year' };
+}
+// The button's name: 'Dec 2026', '2026' or '19 Dec 2026'.
+const periodName = ({ year, month, day }) => {
+  if (day) return day === todayISO() ? `Today · ${shortDate(day)}` : `${shortDate(day)} ${year}`;
+  if (month != null) return `${SHORT_MONTHS[month]} ${year}`;
+  return String(year);
+};
+
 export default function AdminReports() {
   const { orders, loading } = useAdminOrders();
-  const [range, setRange] = useState('30');
-  const [custom, setCustom] = useState({ from: '', to: '' });
+  // The report covers a year, a month or a day, chosen in the picker. It starts on the current month.
+  const range = 'custom';
+  const [sel, setSel] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth(), day: '' }));
+  const custom = useMemo(() => datesOf(sel), [sel]);
   const [customOpen, setCustomOpen] = useState(false);
+  // On a phone the chart is wider than the screen: start at the latest months and say it slides.
+  const barsRef = useRef(null);
+  const [slides, setSlides] = useState(false);
 
   const period = useMemo(() => resolveRange(range, custom), [range, custom]);
   const report = useMemo(() => buildReport(orders, period), [orders, period]);
+
+  useEffect(() => {
+    const el = barsRef.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    setSlides(el.scrollWidth > el.clientWidth + 1);
+  }, [report]);
 
   const chartMax = axisTop(Math.max(...report.weeks.flatMap((w) => [w.online, w.cod]), 0));
   const topSeller = report.bestSellers[0];
   const maxSize = Math.max(...report.sizes.map((s) => s.qty), 0);
   const paidOrders = report.payments.reduce((n, p) => n + p.count, 0);
 
-  const rangeNote = range === 'custom' ? period.label : `${RANGES[range]} · ${period.label}`;
+  const rangeNote = period.label;
 
   return (
     <>
       <AdminPageHead title="Reports" sub={`${rangeNote} · cancelled orders are left out`} />
 
       <div className={styles.ordersFiltersRow}>
-        <div className={`${styles.statusTabs} ${styles.desktopOnly}`}>
-          {Object.entries(RANGES).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`${styles.statusTab} ${range === key ? styles.statusTabActive : ''}`}
-              onClick={() => { setRange(key); setCustomOpen(false); }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <FilterDropdown
-          label="Period"
-          value={range}
-          onChange={(key) => { setRange(key); setCustomOpen(false); }}
-          placeholder="Custom dates"
-          options={Object.entries(RANGES).map(([key, label]) => ({ value: key, label }))}
-        />
+        {/* The period: one button that opens a calendar. It is named after the chosen dates. */}
         <button
           type="button"
-          className={`${styles.pillBtn} ${range === 'custom' ? styles.pillBtnOn : ''}`}
-          onClick={() => setCustomOpen((v) => !v)}
+          className={`${styles.selPill} ${customOpen ? styles.selOpen : ''}`}
+          aria-label="Report period"
+          aria-haspopup="dialog"
+          aria-expanded={customOpen}
+          onClick={() => setCustomOpen((open) => !open)}
         >
-          <CalendarIcon width={16} height={16} />Custom dates
+          <span className={styles.selIcon}><CalendarIcon width={16} height={16} /></span>
+          <span>{periodName(sel)}</span>
         </button>
         <div className={styles.tabsSpacer} />
         <div className={styles.ordersFilterTools}>
@@ -99,26 +115,13 @@ export default function AdminReports() {
       </div>
 
       {customOpen && (
-        <div className={`${styles.panel} ${styles.customDates}`}>
-          <div className={ui.field}>
-            <span className={ui.label}>From</span>
-            <DateField value={custom.from} ariaLabel="From date" max={custom.to || todayISO()} clearable={false}
-              onChange={(from) => setCustom((c) => ({ ...c, from }))} />
-          </div>
-          <div className={ui.field}>
-            <span className={ui.label}>To</span>
-            <DateField value={custom.to} ariaLabel="To date" min={custom.from || undefined} max={todayISO()} clearable={false}
-              onChange={(to) => setCustom((c) => ({ ...c, to }))} />
-          </div>
-          <button
-            type="button"
-            className={ui.btnDark}
-            disabled={!custom.from || !custom.to}
-            onClick={() => { setRange('custom'); setCustomOpen(false); }}
-          >
-            Apply
-          </button>
-        </div>
+        <PeriodPicker
+          anchorSelector='[aria-label="Report period"]'
+          value={sel}
+          stats={(year) => monthStats(orders, year)}
+          onChange={setSel}
+          onClose={() => setCustomOpen(false)}
+        />
       )}
 
       <div className={styles.kpis}>
@@ -126,13 +129,13 @@ export default function AdminReports() {
           <p className={styles.kpiLabel}>Revenue</p>
           <p className={`${styles.kpiValue} ${styles.kpiAccent}`}>{inr(report.revenue)}</p>
           <p className={`${styles.kpiDelta} ${report.revenueDelta > 0 ? styles.kpiUp : ''}`}>
-            {report.revenueDelta === null ? 'No earlier period to compare' : `${report.revenueDelta > 0 ? '+' : ''}${report.revenueDelta}% vs previous period`}
+            {report.revenueDelta === null ? `No sales ${period.compare} to compare` : `${report.revenueDelta > 0 ? '+' : ''}${report.revenueDelta}% vs ${period.compare}`}
           </p>
         </div>
         <div className={styles.kpiCard}>
           <p className={styles.kpiLabel}>Orders</p>
           <p className={styles.kpiValue}>{report.orderCount}</p>
-          <p className={styles.kpiDelta}>{report.orderDelta >= 0 ? '+' : ''}{report.orderDelta} vs previous period</p>
+          <p className={styles.kpiDelta}>{report.orderDelta >= 0 ? '+' : ''}{report.orderDelta} vs {period.compare}</p>
         </div>
         <div className={styles.kpiCard}>
           <p className={styles.kpiLabel}>Packs sold</p>
@@ -151,7 +154,7 @@ export default function AdminReports() {
       <div className={styles.chartCard}>
         <div className={styles.chartHead}>
           <div>
-            <h3>Sales by week</h3>
+            <h3>Sales</h3>
             <p className={styles.cardSub}>Paid online vs cash on delivery, ₹</p>
           </div>
           <div className={styles.legend}>
@@ -164,7 +167,7 @@ export default function AdminReports() {
           <div className={styles.axis}>
             {[1, 0.66, 0.33, 0].map((f) => <span key={f}>{shortInr(Math.round(chartMax * f))}</span>)}
           </div>
-          <div className={styles.bars}>
+          <div className={styles.bars} ref={barsRef}>
             {report.weeks.map((w) => (
               <div key={w.label} className={styles.barGroup}>
                 <div className={styles.barPair}>
@@ -184,6 +187,8 @@ export default function AdminReports() {
             ))}
           </div>
         </div>
+
+        {slides && <p className={styles.swipeHint}>Swipe sideways to see more ›</p>}
 
         {!loading && report.orderCount === 0 && <p className={styles.cardNote}>No orders in this period yet.</p>}
       </div>

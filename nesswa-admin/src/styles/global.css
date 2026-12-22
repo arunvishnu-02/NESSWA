@@ -55,3 +55,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* Number fields: no up/down arrows (the numbers are typed), and no scroll-wheel changes. */
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* The page itself cannot be dragged sideways or pulled past its edges on a touch screen. Up and
+   down scrolling, tapping and pinch-zoom work as usual, and so do the areas that scroll sideways on
+   purpose (tables, the Sales chart). `clip` (not `hidden`) keeps the sticky sidebar working. */
+html, body { overflow-x: clip; touch-action: pan-y pinch-zoom; }
+/* No bounce / pull-past-the-edge on phones and touch screens. Not on a computer: there "overscroll"
+   is also how the browser's two-finger swipe goes back and forward, and that must keep working. */
+@media (max-width: 860px), (pointer: coarse) { html, body { overscroll-behavior: none; } }

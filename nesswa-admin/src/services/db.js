@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { supabase } from '../supabase';
 
 // These two live in data/ because the server uses them as well.
@@ -17,47 +17,101 @@ export { rowToCoupon } from '../data/coupons';
 // the page right after the admin's own change even when the live connection has dropped.
 export const changed = (table) => window.dispatchEvent(new CustomEvent('nesswa:changed', { detail: table }));
 
-// Fetches a table and re-fetches whenever Postgres reports a change on it. Replaces the
-// Firestore onSnapshot listeners the app used to be built on — same "it just stays fresh"
-// behaviour, one round trip per change instead of a persistent document stream.
-export function useLiveRows(table, { order, column = 'created_at', ascending = false, enabled = true } = {}) {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const mounted = useRef(true);
+// One shared copy of each table, however many parts of the page use it. Before this, every hook
+// fetched its own copy (the dashboard home asked for the products five times and the settings four),
+// and each fetch is a round trip to Supabase. Now:
+//   - a table is fetched once and every hook reads that copy, so moving between pages is instant;
+//   - one live connection per table, opened when the first part of the page needs it;
+//   - prefetchRows() can start a fetch early, in parallel with other work.
+const tables = new Map();   // key -> { table, o, state, subs, promise, again, channel }
 
-  const load = useCallback(async () => {
-    let query = supabase.from(table).select('*');
-    if (order !== false) query = query.order(column, { ascending });
-    const { data, error: err } = await query;
-    if (!mounted.current) return;
-    if (err) setError(err);
-    else { setRows(data ?? []); setError(null); }
-    setLoading(false);
-  }, [table, order, column, ascending]);
+const keyOf = (table, { order, column = 'created_at', ascending = false } = {}) => `${table}|${order === false ? '-' : column}|${ascending ? 'asc' : 'desc'}`;
 
-  useEffect(() => {
-    mounted.current = true;
-    if (!enabled) { setLoading(false); return undefined; }
-    load();
-    const channel = supabase
-      .channel(`live:${table}:${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table }, load)
+function entryFor(table, o = {}) {
+  const key = keyOf(table, o);
+  if (!tables.has(key)) {
+    tables.set(key, {
+      table, o: { order: o.order, column: o.column ?? 'created_at', ascending: o.ascending ?? false },
+      state: { rows: [], loading: true, error: null }, subs: new Set(), promise: null, again: false, channel: null,
+    });
+  }
+  return tables.get(key);
+}
+
+const publish = (e) => e.subs.forEach((fn) => fn());
+
+// Fetches the table. A request that arrives while one is already on its way asks for one more
+// round afterwards, so a change made a moment ago is never missed.
+function load(e) {
+  if (e.promise) { e.again = true; return e.promise; }
+  e.promise = (async () => {
+    let query = supabase.from(e.table).select('*');
+    if (e.o.order !== false) query = query.order(e.o.column, { ascending: e.o.ascending });
+    const { data, error } = await query;
+    e.state = error ? { ...e.state, error, loading: false } : { rows: data ?? [], loading: false, error: null };
+    if (!error) e.loadedAt = Date.now();
+    publish(e);
+  })().finally(() => {
+    e.promise = null;
+    if (e.again) { e.again = false; load(e); }
+  });
+  return e.promise;
+}
+
+const isFresh = (e) => e.loadedAt && Date.now() - e.loadedAt < 5000;
+
+function subscribe(e, fn) {
+  e.subs.add(fn);
+  if (e.subs.size === 1) {
+    e.channel = supabase
+      .channel(`live:${e.table}:${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: e.table }, () => load(e))
       .subscribe();
-    const onChanged = (e) => { if (e.detail === table) load(); };
-    // Back on the tab after a while: catch up on anything missed (new orders from the website).
-    const onFocus = () => load();
-    window.addEventListener('nesswa:changed', onChanged);
-    window.addEventListener('focus', onFocus);
-    return () => {
-      mounted.current = false;
-      supabase.removeChannel(channel);
-      window.removeEventListener('nesswa:changed', onChanged);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [table, enabled, load]);
+    // The copy on screen is shown at once; this refreshes it, unless a fetch is already on its way or
+    // has only just finished (for example the one started early by prefetchRows).
+    if (!e.promise && !isFresh(e)) load(e);
+  }
+  return () => {
+    e.subs.delete(fn);
+    if (e.subs.size === 0 && e.channel) { supabase.removeChannel(e.channel); e.channel = null; }
+  };
+}
 
-  return { rows, loading, error, reload: load };
+// Reloads whatever is on screen: after the admin's own change, and when the tab is shown again
+// (to catch up on orders that arrived from the website meanwhile).
+if (typeof window !== 'undefined') {
+  window.addEventListener('nesswa:changed', (ev) => tables.forEach((e) => { if (e.table === ev.detail && e.subs.size) load(e); }));
+  window.addEventListener('focus', () => tables.forEach((e) => { if (e.subs.size) load(e); }));
+}
+
+// Starts fetching a table now, so it is already on its way (or here) when a page asks for it.
+export const prefetchRows = (table, options) => {
+  const e = entryFor(table, options);
+  if (!e.promise && !isFresh(e)) load(e);
+};
+
+// The tables the dashboard's first screens need, with the same options their hooks use.
+export function prefetchAdminData() {
+  prefetchRows('orders', { column: 'created_at', ascending: false });
+  prefetchRows('products', { column: 'created_at', ascending: false });
+  prefetchRows('settings', { order: false });
+  prefetchRows('admins', { order: false });          // the "are you an admin" check, in parallel with the rest
+}
+
+// Fetches everything on screen again (pull down to refresh). Resolves when the new data is in.
+export const reloadAll = () => Promise.all([...tables.values()].filter((e) => e.subs.size).map((e) => load(e)));
+
+// Forgets every copy (when someone signs out), so the next person never sees the previous one's data.
+export function clearRows() {
+  tables.forEach((e) => { e.state = { rows: [], loading: true, error: null }; e.loadedAt = 0; publish(e); });
+}
+
+export function useLiveRows(table, { order, column = 'created_at', ascending = false, enabled = true } = {}) {
+  const [, rerender] = useReducer((n) => n + 1, 0);
+  const e = enabled ? entryFor(table, { order, column, ascending }) : null;
+  useEffect(() => (e ? subscribe(e, rerender) : undefined), [e]);
+  if (!e) return { rows: [], loading: false, error: null, reload: () => {} };
+  return { ...e.state, reload: () => load(e) };
 }
 
 // ---------------------------------------------------------------- products

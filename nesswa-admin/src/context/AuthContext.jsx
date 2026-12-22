@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
+import { clearRows, prefetchAdminData } from '../services/db';
 
 const AuthContext = createContext(null);
 
@@ -20,29 +21,29 @@ const authMessage = (err) => {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  // Shopper profiles are not used by the dashboard, so nothing is fetched for them (profile stays empty).
   const [profile, setProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
 
-    const loadProfile = async (uid) => {
-      if (!uid) { setProfile(null); return; }
-      const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-      if (alive) setProfile(data ?? null);
+    // Signed-in users get the dashboard's data started at once, in parallel with the check that they
+    // are an admin (rows come back only for admins), instead of one step after the other.
+    // Supabase reports the same session twice at start-up (once from getSession, once as an event):
+    // the second report must not look like a change, or everything would start over.
+    const begin = (next) => {
+      setSession((prev) => (prev?.access_token === next?.access_token && prev?.user?.id === next?.user?.id ? prev : next ?? null));
+      if (next?.user) prefetchAdminData(); else clearRows();
     };
 
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
-      setSession(data.session ?? null);
-      await loadProfile(data.session?.user?.id);
-      if (alive) setAuthLoading(false);
+      begin(data.session);
+      setAuthLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next ?? null);
-      loadProfile(next?.user?.id);
-    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => begin(next));
 
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);

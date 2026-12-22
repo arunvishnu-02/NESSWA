@@ -49,7 +49,7 @@ function validate(form) {
     const amt = Number(form.amount);
     if (!amt || amt <= 0) errors.discount = 'Enter an amount above ₹0.';
   }
-  if (form.usageLimit !== '' && Number(form.usageLimit) < 1) errors.limit = 'The limit must be at least 1, or leave it empty.';
+  if (form.usageLimit !== '' && Number(form.usageLimit) < 1) errors.limit = 'Enter 1 or more, or leave it empty for no limit.';
   if (form.autoSchedule && form.startsAt && form.endsAt && form.endsAt < form.startsAt) errors.dates = 'The end date is before the start date.';
   return errors;
 }
@@ -112,8 +112,7 @@ function CouponPanel({ coupon, categories, onCancel, onSaved, onClose }) {
         <div className={styles.sideMeta}>
           <span className={`${styles.statusPill} ${statusClass(status, styles)}`}>{status}</span>
           <span className={styles.sideNote}>
-            Used {coupon.usedCount} {coupon.usageLimit != null ? `of ${coupon.usageLimit} ` : ''}
-            {coupon.usedCount === 1 ? 'time' : 'times'}
+            Used {coupon.usedCount} {coupon.usedCount === 1 ? 'time' : 'times'}
           </span>
         </div>
       )}
@@ -224,8 +223,9 @@ function CouponPanel({ coupon, categories, onCancel, onSaved, onClose }) {
       </div>
 
       <label className={ui.field}>
-        <span className={ui.label}>Usage limit</span>
+        <span className={ui.label}>Uses per customer</span>
         <input className={`${ui.input} ${bad('limit') ? styles.inputBad : ''}`} type="number" inputMode="numeric" min="1" max="1000000" value={form.usageLimit} onChange={set('usageLimit')} placeholder="Unlimited" />
+        <span className={styles.sideNote}>How many times each customer (by mobile number) can use this coupon. Leave empty for no limit.</span>
         {bad('limit') && <span className={styles.fieldWarn} role="alert">{bad('limit')}</span>}
       </label>
 
@@ -337,72 +337,16 @@ function CouponDrawer({ title, onClose: closeNow, children }) {
   );
 }
 
-const fmtDate = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-
-// One plain sentence about where the coupon stands and what happens next.
-function statusNote(c) {
-  const status = couponStatus(c);
-  const auto = c.autoSchedule !== false;
-  if (status === 'Off') return 'Switched off. Customers cannot use it, whatever its dates say.';
-  if (status === 'Scheduled') return `Starts on ${fmtDate(c.startsAt)}. It switches on by itself that day.`;
-  if (status === 'Expired') return c.usageLimit != null && c.usedCount >= c.usageLimit ? 'Used up: it reached its usage limit.' : `Ended on ${fmtDate(c.endsAt)}.`;
-  return `Customers can use it now.${auto && c.endsAt ? ` It switches off by itself after ${fmtDate(c.endsAt)}.` : ''}`;
-}
-
-// What opens when a row is clicked: every detail of the coupon, read only, with Edit and Delete
-// buttons. The on / off switch and the schedule mode are changed in the Edit panel.
-function CouponDetails({ coupon: c, onClose, onEdit, onDelete }) {
-  const status = couponStatus(c);
-  const auto = c.autoSchedule !== false;
-  const rows = [
-    ['Offer', offerLabel(c)],
-    ['Switch', c.active ? 'On' : 'Off'],
-    ['Schedule', auto ? 'Automatic · by dates' : 'Manual · on / off'],
-    ['Minimum order', c.minOrder ? inr(c.minOrder) : 'None'],
-    ['Applies to', c.appliesTo || 'All products'],
-    ['Used', `${c.usedCount}${c.usageLimit != null ? ` of ${c.usageLimit}` : ''} time${c.usedCount === 1 ? '' : 's'}${c.usageLimit == null ? ' · no limit' : ''}`],
-    ['Starts', auto ? fmtDate(c.startsAt) || 'Immediately' : 'Ignored (manual)'],
-    ['Ends', auto ? fmtDate(c.endsAt) || 'Never' : 'Ignored (manual)'],
-    ['Created', fmtDate(c.createdAt) || '—'],
-  ];
-
-  return (
-    <div className={styles.sideCard}>
-      <div className={styles.modalHead} style={{ marginBottom: 0 }}>
-        <h2 className={styles.sideCardTitle}>{c.code}</h2>
-        <button type="button" className={styles.iconAction} aria-label="Close" onClick={onClose}><XIcon width={16} height={16} /></button>
-      </div>
-
-      <div className={styles.sideMeta}>
-        <span className={`${styles.statusPill} ${statusClass(status, styles)}`}>{status}</span>
-        <span className={styles.sideNote}>{statusNote(c)}</span>
-      </div>
-
-      <div className={styles.exchangeSummary}>
-        {rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}
-      </div>
-
-      <p className={styles.sideNote}>To turn it on or off, or change its schedule, use Edit.</p>
-
-      <div className={styles.sideSplit}>
-        <button type="button" className={ui.btnOutline} onClick={onEdit}><EditIcon width={16} height={16} />Edit</button>
-        <button type="button" className={styles.dangerBtn} onClick={onDelete}>Delete</button>
-      </div>
-    </div>
-  );
-}
-
 export default function AdminCoupons() {
   const { rows, loading } = useLiveRows('coupons');
   const { products } = useProducts();
   const [tab, setTab] = useState('All');
-  // What the slide-in panel shows: 'view' (the coupon's details), 'edit' or 'new'.
+  // What the slide-in panel shows: the form for a 'new' or an 'edit'ed coupon.
   const [panel, setPanel] = useState(null);
   const editingCode = panel?.code ?? null;
   const [copied, setCopied] = useState('');
   const dialog = useDialog();
   const openNew = () => setPanel({ mode: 'new', code: null });
-  const openView = (code) => setPanel({ mode: 'view', code });
   const openEdit = (code) => setPanel({ mode: 'edit', code });
   const doneEditing = () => setPanel(null);
 
@@ -493,11 +437,11 @@ export default function AdminCoupons() {
                 </thead>
                 <tbody>
                   {shown.map((c) => (
-                    <tr key={c.code} className={`${styles.rowClickable} ${c.code === editingCode ? styles.rowPicked : ''}`} onClick={() => openView(c.code)}>
+                    <tr key={c.code} className={c.code === editingCode ? styles.rowPicked : ''}>
                       <td>
                         <span className={styles.codeChip}>
                           <span className={styles.rowBtn}>{c.code}</span>
-                          <button type="button" aria-label={`Copy ${c.code}`} onClick={(e) => { e.stopPropagation(); copy(c.code); }}>
+                          <button type="button" aria-label={`Copy ${c.code}`} onClick={() => copy(c.code)}>
                             {copied === c.code ? <CheckIcon width={13} height={13} /> : <CopyIcon width={13} height={13} />}
                           </button>
                         </span>
@@ -509,8 +453,8 @@ export default function AdminCoupons() {
                       <td data-label="Status"><span className={`${styles.statusPill} ${statusClass(c.status, styles)}`}>{c.status}</span></td>
                       <td className={`${styles.cellActions} ${styles.actionsTopRight}`}>
                         <div className={styles.rowActions}>
-                          <button type="button" className={styles.iconAction} aria-label={`Edit ${c.code}`} title="Edit" onClick={(e) => { e.stopPropagation(); openEdit(c.code); }}><EditIcon width={16} height={16} /></button>
-                          <button type="button" className={styles.iconAction} aria-label={`Delete ${c.code}`} title="Delete" onClick={(e) => { e.stopPropagation(); removeCoupon(c); }}><TrashIcon width={16} height={16} /></button>
+                          <button type="button" className={styles.iconAction} aria-label={`Edit ${c.code}`} title="Edit" onClick={() => openEdit(c.code)}><EditIcon width={16} height={16} /></button>
+                          <button type="button" className={styles.iconAction} aria-label={`Delete ${c.code}`} title="Delete" onClick={() => removeCoupon(c)}><TrashIcon width={16} height={16} /></button>
                         </div>
                       </td>
                     </tr>
@@ -529,19 +473,17 @@ export default function AdminCoupons() {
       </div>
 
       {panel && (
-        <CouponDrawer title={panel.mode === 'new' ? 'New coupon' : panel.mode === 'edit' ? 'Edit coupon' : 'Coupon details'} onClose={doneEditing}>
-          {(close) => (panel.mode === 'view' && editing ? (
-            <CouponDetails key={`view-${editingCode}`} coupon={editing} onClose={close} onEdit={() => openEdit(editingCode)} onDelete={() => removeCoupon(editing)} />
-          ) : (
+        <CouponDrawer title={panel.mode === 'edit' ? 'Edit coupon' : 'New coupon'} onClose={doneEditing}>
+          {(close) => (
             <CouponPanel
               key={`${panel.mode}-${editingCode ?? 'new'}`}
               coupon={panel.mode === 'edit' ? editing : null}
               categories={categories}
-              onCancel={panel.mode === 'edit' ? () => openView(editingCode) : close}
-              onSaved={panel.mode === 'edit' ? () => openView(editingCode) : close}
+              onCancel={close}
+              onSaved={close}
               onClose={close}
             />
-          ))}
+          )}
         </CouponDrawer>
       )}
     </>

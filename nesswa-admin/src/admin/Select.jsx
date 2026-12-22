@@ -9,11 +9,12 @@ import styles from './admin.module.css';
 //   <Select value={v} onChange={setV} options={[{ value, label, group?, disabled? }]} placeholder="Choose…" />
 //
 // variant: 'field' (looks like a form input, the default) or 'pill' (a toolbar button, with `icon`).
-// `invalid` draws the red edge. Options with a `group` get a heading whenever the group changes.
+// `invalid` draws the red edge. `fireOnSame` calls onChange even when the chosen option is picked again
+// (Reports uses it to reopen the calendar for a custom period that is already applied). Options with a `group` get a heading whenever the group changes.
 // Keyboard: Enter / Space / arrows open it; arrows move; Enter picks; Esc closes; letters jump.
 export default function Select({
   value, onChange, options, placeholder = 'Choose…', variant = 'field', icon = null,
-  disabled = false, invalid = false, className = '', ariaLabel, id,
+  disabled = false, invalid = false, className = '', ariaLabel, id, fireOnSame = false,
 }) {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState(null);       // where the list goes: { top|bottom, left, width, maxHeight }
@@ -48,7 +49,7 @@ export default function Select({
     setOpen(true);
   };
   const close = useCallback((refocus = true) => { setOpen(false); if (refocus) btn.current?.focus(); }, []);
-  const pick = (o) => { if (o.disabled) return; close(); if (o.value !== value) onChange(o.value); };
+  const pick = (o) => { if (o.disabled) return; close(); if (o.value !== value || fireOnSame) onChange(o.value); };
 
   // Keep the list attached to its box while the page or a side panel scrolls or the window resizes.
   useLayoutEffect(() => {

@@ -349,6 +349,7 @@
 .barRetail { background: var(--brand-ink); }
 .barCod { background: var(--brand-yellow); border: 1px solid var(--brand-ink); }
 .barLabel { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.swipeHint { display: none; margin: 10px 0 0; text-align: center; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
 
 .breakdownGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; align-items: start; }
 .reportCard {
@@ -760,8 +761,14 @@
   .actionsRow { padding: 14px 16px; flex-wrap: wrap; }
   .chartCard, .reportCard, .variantsPanel { padding: 16px; border-radius: 14px; }
   .breakdownGrid { grid-template-columns: 1fr; }
-  .bars { overflow-x: auto; justify-content: flex-start; }
-  .bar { width: 22px; }
+  /* The chart slides sideways on a phone: each month keeps room for its whole name, so the labels
+     never touch (a year has 12 of them). */
+  .bars { overflow-x: auto; justify-content: flex-start; gap: 14px; overscroll-behavior-x: contain; }
+  .barGroup { flex: none; min-width: 48px; }
+  .barPair { gap: 4px; }
+  .bar { width: 14px; }
+  .barLabel { font-size: 11px; }
+  .swipeHint { display: block; }
   .methodRow { flex-direction: column; }
   .customDates { padding: 14px 16px; }
   .customDates > label { min-width: 0; flex: 1 1 140px; }
@@ -1068,9 +1075,6 @@
   .noLineTotal { grid-column: 1 / -1; grid-row: 2; text-align: left; }
 }
 
-/* Coupon rows open the details panel when clicked. */
-.rowClickable { cursor: pointer; }
-.rowClickable:hover td { background: var(--bg-paper); }
 
 /* ---- Select: the dashboard's own dropdown (Select.jsx) ---- */
 .selField {
@@ -1141,3 +1145,65 @@
 .dfFoot button { padding: 6px 8px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 700; color: var(--brand-ink); cursor: pointer; }
 .dfFoot button:hover:not(:disabled) { background: var(--bg-paper); }
 .dfFoot button:disabled { color: #c9c4b6; cursor: default; }
+
+
+/* ---- PeriodPicker: the year's month list (PeriodPicker.jsx) ---- */
+.ppWhole { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 11px 14px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); font-size: 14px; font-weight: 700; color: var(--brand-ink); cursor: pointer; }
+.ppWhole small { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.ppWhole:hover, .ppMonth:hover:not(:disabled) { background: var(--bg-paper); }
+.ppMonths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ppMonth { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); text-align: left; cursor: pointer; }
+.ppMonth strong { font-size: 14px; color: var(--brand-ink); }
+.ppMonth small { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.ppMonth small:nth-of-type(1) { color: var(--brand-ink); font-size: 12px; }
+.ppMonth:disabled { opacity: 0.4; cursor: not-allowed; }
+.ppOn, .ppOn:hover:not(:disabled) { background: var(--brand-ink); border-color: var(--brand-ink); }
+.ppOn, .ppOn strong, .ppOn small, .ppOn small:nth-of-type(1) { color: #fff; }
+.dfNav:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ---- PageLoader ---- */
+.loader { display: grid; place-items: center; min-height: 40vh; }
+.loaderFull { min-height: 100vh; }
+.loader i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border-default); border-top-color: var(--brand-ink); animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- The toolbar's dropdown buttons shrink to fit a phone, like the old pill buttons did ---- */
+.toolsOneRow > .selPill { flex: 0 1 auto; min-width: 0; padding: 0 12px; }
+.selPill .selValue { flex: 0 1 auto; }
+@media (max-width: 480px) {
+  .toolsOneRow > .selPill { padding: 0 10px; gap: 0; }
+  .toolsOneRow > .selPill .selIcon { display: none; }
+}
+
+/* ---- Scroll areas inside a pop-up or panel do not pass their scrolling on to the page behind ---- */
+.drawer, .modal, .sheet, .selList, .dfPop { overscroll-behavior: contain; }
+
+/* Areas that slide sideways on purpose (tables, the chart, the filter tabs) keep their sideways touch. */
+.tableWrap, .bars, .statusTabs { touch-action: pan-x pan-y pinch-zoom; }
+
+/* ---- Smooth scrolling on a phone ---- */
+@media (max-width: 860px) {
+  /* The sticky top bar is its own layer, so it is not repainted as the page moves under it. */
+  .topbar { transform: translateZ(0); will-change: transform; }
+}
+
+/* ---- Touch gestures (MobileGestures.jsx): the pull-to-refresh bubble and the back / forward hint ---- */
+.ptr {
+  position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); z-index: 120; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--bg-surface); color: var(--brand-ink); border: 1px solid var(--border-default);
+  box-shadow: 0 6px 18px rgba(14, 14, 14, 0.18); transform: translate(-50%, -60px); opacity: 0; pointer-events: none;
+}
+.ptr svg { transition: transform 0.12s linear; }
+.ptr[data-ready="yes"] { background: var(--brand-yellow); }
+.ptr i { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--border-default); border-top-color: var(--brand-ink); animation: spin 0.7s linear infinite; }
+.ptr[data-busy="yes"] { opacity: 1 !important; transition: transform 0.2s ease; background: var(--bg-surface); }
+.ptr[data-busy="yes"] svg { display: none; }
+.ptr[data-busy="yes"] i { display: block; }
+.edgeHint {
+  position: fixed; z-index: 120; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; opacity: 0;
+  background: rgba(29, 26, 71, 0.9); color: #fff; box-shadow: 0 6px 18px rgba(14, 14, 14, 0.25); pointer-events: none; left: 0;
+}
+.edgeHint[data-side="right"] { left: auto; right: 0; }
+.edgeHint[data-side="right"] svg { transform: rotate(180deg); }
+/* Pull to refresh is for touch screens; the back / forward arrow also serves a mouse drag on a computer. */
+@media (min-width: 861px) { .ptr { display: none; } }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteProduct, setProductActive } from '../../services/db';
 import { useDialog } from '../dialogs';
@@ -14,7 +14,19 @@ const totalStock = (p) => Object.values(p.stock ?? {}).reduce((n, q) => n + q, 0
 export default function AdminProducts() {
   const { products, loading } = useAdminProducts();
   const [cat, setCat] = useState('all');
+  // Each switch shows where it was last put, at once, however slow saving is. `value` is that position and
+  // `writes` how many saves are still on their way. It is dropped once nothing is on its way and the
+  // list itself shows the same value, so the switch can never flick back to an older position.
   const [pending, setPending] = useState({});
+  const saves = useRef({});                         // per product: the saves, one after the other
+  const shown = (p) => (p.id in pending ? pending[p.id].value : p.active !== false);
+  useEffect(() => {
+    setPending((m) => {
+      const next = { ...m };
+      for (const p of products) if (p.id in next && next[p.id].writes === 0 && (p.active !== false) === next[p.id].value) delete next[p.id];
+      return Object.keys(next).length === Object.keys(m).length ? m : next;
+    });
+  }, [products]);
   const dialog = useDialog();
 
   const categories = useMemo(() => deriveCategories(products), [products]);
@@ -23,7 +35,7 @@ export default function AdminProducts() {
 
   // Drafts may be saved half-finished, so switching one on here checks it is ready for the shop.
   const toggleActive = async (p) => {
-    const publishing = p.active === false;
+    const publishing = !shown(p);                   // the opposite of what the switch shows right now
     if (publishing) {
       const missing = [
         !(p.categories?.length) && 'a category',
@@ -34,15 +46,20 @@ export default function AdminProducts() {
         return;
       }
     }
-    // The switch moves at once and stays locked until the save is done; if it fails it moves back.
-    setPending((m) => ({ ...m, [p.id]: publishing }));
-    try {
-      await setProductActive(p.id, publishing);
-    } catch (err) {
-      await dialog.alert({ title: `Could not ${publishing ? 'publish' : 'hide'} the product`, message: `“${p.name}”: ${err.message || 'please try again'}.` });
-    } finally {
-      setPending((m) => { const next = { ...m }; delete next[p.id]; return next; });
-    }
+    // The switch moves at once, and every tap counts, even while an earlier save is still going. The
+    // saves are sent one after the other, so the last tap is the one that wins.
+    const drop = () => setPending((m) => { const next = { ...m }; delete next[p.id]; return next; });
+    setPending((m) => ({ ...m, [p.id]: { value: publishing, writes: (m[p.id]?.writes ?? 0) + 1 } }));
+    saves.current[p.id] = (saves.current[p.id] ?? Promise.resolve()).then(async () => {
+      try {
+        await setProductActive(p.id, publishing);
+        setPending((m) => (m[p.id] ? { ...m, [p.id]: { ...m[p.id], writes: m[p.id].writes - 1 } } : m));
+        setTimeout(() => setPending((m) => (m[p.id]?.writes === 0 ? (({ [p.id]: _gone, ...rest }) => rest)(m) : m)), 8000);   // safety
+      } catch (err) {
+        drop();                                       // a failed save: show the real position again
+        await dialog.alert({ title: `Could not ${publishing ? 'publish' : 'hide'} the product`, message: `“${p.name}”: ${err.message || 'please try again'}.` });
+      }
+    });
   };
   const remove = async (p) => {
     const sure = await dialog.confirm({ title: 'Delete product?', message: `“${p.name}” will be removed from the website and the dashboard. This cannot be undone. To hide it for now instead, switch it off.`, confirmLabel: 'Delete', cancelLabel: 'Keep it', danger: true });
@@ -86,10 +103,10 @@ export default function AdminProducts() {
                     <td data-label="Variants">{p.productType === 'single' ? 'Single product' : (p.attributes ?? []).map((a) => `${a.values.length} ${a.name.toLowerCase()}`).join(' · ') || `${p.variants?.length ?? 0} variants`}</td>
                     <td data-label="Stock">{stock <= 5 && stock > 0 ? <span className={`${styles.statusPill} ${styles.stCancelled}`}>{stock} units</span> : stock === 0 ? <span className={styles.pageSub}>Out of stock</span> : `${stock} units`}</td>
                     <td data-label="Active">
-                      <button type="button" role="switch" aria-checked={p.id in pending ? pending[p.id] : p.active !== false}
-                        className={`${styles.switch} ${(p.id in pending ? pending[p.id] : p.active !== false) ? styles.switchOn : ''}`}
-                        aria-label="Toggle active" title={p.active !== false ? 'Shown on the website. Click to hide it.' : 'Hidden from the website. Click to show it.'}
-                        disabled={p.id in pending} onClick={() => toggleActive(p)}><i /></button>
+                      <button type="button" role="switch" aria-checked={shown(p)}
+                        className={`${styles.switch} ${shown(p) ? styles.switchOn : ''}`}
+                        aria-label="Toggle active" title={shown(p) ? 'Shown on the website. Click to hide it.' : 'Hidden from the website. Click to show it.'}
+                        aria-busy={p.id in pending || undefined} onClick={() => toggleActive(p)}><i /></button>
                     </td>
                     <td className={`${styles.cellActions} ${styles.actionsTopRight}`}>
                       <div className={styles.rowActions}>

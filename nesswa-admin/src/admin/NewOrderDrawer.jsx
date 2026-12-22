@@ -67,7 +67,8 @@ function problemText(message, p) {
   if ((x = /TOTAL_CHANGED:([\d.]+)/.exec(m))) return `A price or the shipping charge just changed: the total is now ${inr(+x[1])}. Check the summary and create the order again.`;
   if ((x = /COUPON:min:([\d.]+)/.exec(m))) return `This coupon needs a minimum order of ${inr(+x[1])}.`;
   if ((x = /COUPON:only:(.*)/.exec(m))) return `This coupon only applies to ${x[1]}.`;
-  if (/COUPON:expired/.test(m)) return 'This coupon has expired or been used up.';
+  if (/COUPON:customer/.test(m)) return 'This customer has already used this coupon the most times allowed.';
+  if (/COUPON:expired/.test(m)) return 'This coupon has expired.';
   if (/COUPON/.test(m)) return 'This coupon code is not valid.';
   if ((x = /BAD_FORM:(\w+)/.exec(m))) return { name: 'Enter the customer’s name.', phone: 'Enter a valid 10-digit mobile number.', email: 'Enter a valid email, or leave it empty.', address: 'Enter the address and city.', pin: 'Enter a 6-digit PIN code.', state: 'Choose the state.' }[x[1]] || 'Check the customer details.';
   if (/BAD_CART/.test(m)) return 'Check the items and quantities.';

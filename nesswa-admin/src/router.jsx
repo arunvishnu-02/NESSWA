@@ -1,18 +1,19 @@
+import { lazy } from 'react';
 import { createBrowserRouter, ScrollRestoration, Outlet, Navigate } from 'react-router-dom';
 import AdminLayout from './admin/AdminLayout';
 import AdminLogin from './admin/pages/AdminLogin';
-import AdminDashboard from './admin/pages/AdminDashboard';
-import AdminOrders from './admin/pages/AdminOrders';
-import AdminOrderDetail from './admin/pages/AdminOrderDetail';
-import AdminProducts from './admin/pages/AdminProducts';
-import AdminCategories from './admin/pages/AdminCategories';
-import AdminProductForm from './admin/pages/AdminProductForm';
-import AdminInventory from './admin/pages/AdminInventory';
-import AdminCustomers from './admin/pages/AdminCustomers';
-import AdminCoupons from './admin/pages/AdminCoupons';
-import AdminReports from './admin/pages/AdminReports';
-import AdminDelivery from './admin/pages/AdminDelivery';
-import AdminSettings from './admin/pages/AdminSettings';
+const AdminDashboard = lazy(() => import('./admin/pages/AdminDashboard'));
+const AdminOrders = lazy(() => import('./admin/pages/AdminOrders'));
+const AdminOrderDetail = lazy(() => import('./admin/pages/AdminOrderDetail'));
+const AdminProducts = lazy(() => import('./admin/pages/AdminProducts'));
+const AdminCategories = lazy(() => import('./admin/pages/AdminCategories'));
+const AdminProductForm = lazy(() => import('./admin/pages/AdminProductForm'));
+const AdminInventory = lazy(() => import('./admin/pages/AdminInventory'));
+const AdminCustomers = lazy(() => import('./admin/pages/AdminCustomers'));
+const AdminCoupons = lazy(() => import('./admin/pages/AdminCoupons'));
+const AdminReports = lazy(() => import('./admin/pages/AdminReports'));
+const AdminDelivery = lazy(() => import('./admin/pages/AdminDelivery'));
+const AdminSettings = lazy(() => import('./admin/pages/AdminSettings'));
 
 // The dashboard is served from nesswaelitestore.com/admin/ as plain files (see vite.config.js),
 // so every route lives under /admin. The shop itself is the plain HTML site one folder up.

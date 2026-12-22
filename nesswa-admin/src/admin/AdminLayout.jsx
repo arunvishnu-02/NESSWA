@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import useAdmin from './useAdmin';
 import useAdminCounts from './useAdminCounts';
@@ -8,7 +8,9 @@ import useIsMobile from './useIsMobile';
 import { NotifyBell } from './AdminPageHead';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabase';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
+import PageLoader from './PageLoader';
+import MobileGestures from './MobileGestures';
 import {
   HomeIcon, BoxIcon, TagIcon, GridIcon, LayersIcon, UsersIcon, TicketIcon, ChartIcon,
   TruckIcon, GearIcon, LogoutIcon, MenuIcon, XIcon,
@@ -102,8 +104,11 @@ export default function AdminLayout() {
 
   // Online orders whose customer left the payment window open and never paid still hold stock.
   // Once per visit, cancel those older than 30 minutes (supabase/nesswa-setup.sql, cancel_stale_unpaid).
+  // It is housekeeping, so it waits a few seconds and never competes with loading the page.
   useEffect(() => {
-    if (isAdmin) supabase.rpc('cancel_stale_unpaid').then(() => {}, () => {});
+    if (!isAdmin) return undefined;
+    const t = setTimeout(() => supabase.rpc('cancel_stale_unpaid').then(() => {}, () => {}), 4000);
+    return () => clearTimeout(t);
   }, [isAdmin]);
 
   // Scoped to the admin panel so the storefront keeps its normal scrollbar.
@@ -112,7 +117,7 @@ export default function AdminLayout() {
     return () => document.body.classList.remove('admin-no-scrollbar');
   }, []);
 
-  if (loading) return null;
+  if (loading) return <PageLoader full />;
   if (!isAdmin) return <Navigate to={`/admin/login?next=${encodeURIComponent(pathname)}`} replace />;
 
   const doLogout = async () => {
@@ -123,6 +128,7 @@ export default function AdminLayout() {
 
   return (
     <div className={styles.shell}>
+      <MobileGestures />
       <aside className={`${styles.sidebar} ${drawerOpen ? styles.sidebarOpen : ''}`}>
         <SidebarContent onNavigate={() => setDrawerOpen(false)} onLogout={() => setConfirmingLogout(true)} />
       </aside>
@@ -154,7 +160,10 @@ export default function AdminLayout() {
           {mobile && <div className={styles.topbarEnd}><NotifyBell /></div>}
         </header>
         <div className={styles.content}>
-          <Outlet />
+          {/* Each page is its own small file, loaded the first time it is opened. */}
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>

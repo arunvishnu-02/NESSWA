@@ -130,7 +130,7 @@
     const t = todayIST();
     const auto = c && c.auto_schedule !== false;   // manual coupons ignore their dates
     if (!c || c.active === false || (auto && c.starts_at && t < c.starts_at)) return { msg: "That code isn't valid." };
-    if ((auto && c.ends_at && t > c.ends_at) || (c.usage_limit !== null && c.usage_limit !== undefined && c.used_count >= c.usage_limit)) return { msg: "That code has expired." };
+    if (auto && c.ends_at && t > c.ends_at) return { msg: "That code has expired." };   // the per-customer limit is checked when the order is placed
     if (c.min_order > 0 && sub < c.min_order) return { msg: `This code needs a minimum order of ${rs(c.min_order)}.` };
     let eligible = sub;
     if (c.applies_to) {
@@ -376,7 +376,8 @@ ${T.disc ? `<div class="rw" style="color:var(--grn)"><span>Discount (${esc(T.cod
     if ((x = /TOTAL_CHANGED:([\d.]+)/.exec(m))) return `Prices have just changed: your total is now ${rs(+x[1])}. Please refresh the page and check your cart.`;
     if ((x = /COUPON:min:([\d.]+)/.exec(m))) return `This coupon needs a minimum order of ${rs(+x[1])}.`;
     if ((x = /COUPON:only:(.*)/.exec(m))) return `This coupon only applies to ${x[1]}.`;
-    if (/COUPON:expired/.test(m)) return "This coupon has expired or been fully used. Please remove it in your cart.";
+    if (/COUPON:customer/.test(m)) return "You have already used this coupon the most times allowed. Please remove it in your cart.";
+    if (/COUPON:expired/.test(m)) return "This coupon has expired. Please remove it in your cart.";
     if (/COUPON/.test(m)) return "This coupon code is not valid. Please remove it in your cart.";
     if ((x = /NO_DELIVERY:(.*)/.exec(m))) return `Sorry, we don't deliver to ${x[1]} right now.`;
     if (/COD_LIMIT/.test(m)) return "This order is too large for Cash on Delivery. Please pay online.";
@@ -409,7 +410,7 @@ ${u ? `<p style="margin:0 0 20px">Logged in as <b>${esc(u.name)}</b> (${esc(u.em
    : `<p style="margin:0 0 20px">Checking out as a guest. <a href="account.html?next=checkout.html" style="color:var(--red)">Log in or create an account</a> to track your orders later (optional).</p>`}
 <fieldset class="fs"><legend>${u ? "Delivery details" : "Contact &amp; delivery details"}</legend>
 ${u ? "" : fld("email", "Email", "", 'required type="email" autocomplete="email"')}
-<div class="f2">${fld("name", "Full name", a.name || (u && u.name), 'required autocomplete="name"')}${fld("phone", "Mobile number", a.phone || (u && u.phone), 'required type="tel" inputmode="numeric" pattern="[0-9+ ]{10,14}" autocomplete="tel"')}</div>
+<div class="f2">${fld("name", "Full name", a.name || (u && u.name), 'required autocomplete="name"')}${fld("phone", "Mobile number", a.phone || (u && u.phone), 'required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel"')}</div>
 ${fld("line1", "House / flat, street", a.line1, 'required autocomplete="address-line1"')}
 ${fld("line2", "Area, landmark (optional)", a.line2, 'autocomplete="address-line2"')}
 <div class="f2">${fld("city", "City / town", a.city, 'required autocomplete="address-level2"')}${fld("pin", "PIN code", a.pin, 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code"')}</div>
@@ -530,7 +531,7 @@ ${S.codEnabled ? `<label><input type="radio" name="pm" value="cod" ${online ? ""
         $("#acc").innerHTML = `<div style="max-width:480px;margin:0 auto"><div class="card">
 ${next ? `<p class="msg" style="font-size:14px;margin:0 0 14px;color:var(--dark)">🔒 Please log in or create an account to continue to checkout.</p>` : ""}
 <div class="tabs"><button class="${mode === "login" ? "on" : ""}" data-m="login">Log in</button><button class="${mode === "reg" ? "on" : ""}" data-m="reg">Create account</button></div>
-<form id="af" style="margin:0">${mode === "reg" ? `<div class="fld"><label for="an">Full name</label><input id="an" required autocomplete="name"></div><div class="fld"><label for="ap">Mobile number</label><input id="ap" required type="tel" inputmode="numeric" autocomplete="tel"></div>` : ""}
+<form id="af" style="margin:0">${mode === "reg" ? `<div class="fld"><label for="an">Full name</label><input id="an" required autocomplete="name"></div><div class="fld"><label for="ap">Mobile number</label><input id="ap" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile" autocomplete="tel"></div>` : ""}
 <div class="fld"><label for="ae">Email</label><input id="ae" type="email" required autocomplete="email"></div>
 <div class="fld"><label for="aw">Password</label><input id="aw" type="password" required minlength="6" autocomplete="${mode === "reg" ? "new-password" : "current-password"}"></div>
 <button class="btn" style="width:100%;justify-content:center">${mode === "reg" ? "Create account" : "Log in"}</button><div class="msg bad" id="am" role="alert">${msg || ""}</div></form></div></div>`;
@@ -604,4 +605,105 @@ ${tab === "orders" ? (orders.length ? orders.map(o => `<div class="ord"><div cla
     }
     ({ home: R.home, shop: R.shop, product: R.product, cart: R.cart, checkout: R.checkout, success: R.success, account: R.account, contact: R.contact, about: R.about }[page] || (() => {}))();
   });
+})();
+
+/* ===== FORM GUARDS: input filtering + inline validation (checkout, account, contact, newsletter) =====
+   - phone / PIN / number fields accept digits only (typing and pasting)
+   - phone must be a 10-digit Indian mobile starting 6-9 (a pasted +91 / 0 prefix is dropped)
+   - names / city accept letters, space . ' - only
+   - errors show under the field; nothing is submitted until every field is valid */
+(() => {
+  const FORMS = "#cof,#af,#cf,#nf";
+  const PHONE = ["phone", "ap", "cphone"], PIN = ["pin"], NAME = ["name", "an", "cname", "city"];
+  const NAMECH = /[\p{L}\p{M} .'’-]/u;
+  const kind = el => {
+    if (!el || !el.matches || !el.matches("input")) return "";
+    if (PHONE.includes(el.id) || el.type === "tel") return "phone";
+    if (PIN.includes(el.id)) return "pin";
+    if (NAME.includes(el.id)) return "name";
+    if (el.type === "email") return "email";
+    if (el.type === "number") return "number";
+    return "";
+  };
+  const inScope = el => el && el.matches && el.matches("input,select,textarea") && !!el.closest(FORMS) && !/^(radio|checkbox|hidden|submit|button)$/.test(el.type);
+  const digits = (s, n) => s.replace(/\D/g, "").slice(0, n);
+  const cleanPhone = s => { let d = s.replace(/\D/g, ""); if (d.length > 10 && d.startsWith("91")) d = d.slice(2); if (d.length > 10 && d[0] === "0") d = d.slice(1); return d.slice(0, 10); };
+
+  const label = el => { const l = el.id && document.querySelector('label[for="' + el.id + '"]'); return l ? l.textContent.replace(/\(optional\)/i, "").trim() : (el.getAttribute("aria-label") || el.placeholder || "This field"); };
+  const msgFor = el => {
+    const v = el.value.trim(), k = kind(el);
+    if (el.required && !v) return el.tagName === "SELECT" ? "Please choose " + label(el).toLowerCase() + "." : label(el) + " is required.";
+    if (!v) return "";
+    if (k === "phone" && !/^[6-9]\d{9}$/.test(v)) return v.length < 10 ? "Mobile number needs 10 digits (" + v.length + "/10)." : "Enter a valid mobile number starting with 6, 7, 8 or 9.";
+    if (k === "pin" && !/^[1-9]\d{5}$/.test(v)) return "Enter a valid 6-digit PIN code.";
+    if (k === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "Enter a valid email, like name@example.com.";
+    if (k === "name" && v.length < 2) return "Please enter at least 2 letters.";
+    if (el.minLength > 0 && v.length < el.minLength) return "Use at least " + el.minLength + " characters.";
+    return "";
+  };
+  const show = (el, m) => {
+    let box = el._ferr;
+    el.setCustomValidity(m || "");
+    if (!m) { if (box) box.remove(); el._ferr = null; el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); el.classList.remove("err"); return; }
+    if (!box) {
+      box = document.createElement("small"); box.className = "ferr"; box.id = (el.id || "f") + "-err"; box.setAttribute("role", "alert");
+      (el.closest("#nf") || el).insertAdjacentElement("afterend", box); el._ferr = box;
+    }
+    box.textContent = m; el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", box.id); el.classList.add("err");
+  };
+  const check = el => { const m = msgFor(el); show(el, m); return m; };
+
+  /* keep unwanted characters out while typing */
+  document.addEventListener("keydown", e => {
+    const el = e.target, k = kind(el);
+    if (!k || e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.length !== 1) return;
+    if ((k === "phone" || k === "pin" || k === "number") && !/\d/.test(e.key)) e.preventDefault();
+    else if (k === "name" && !NAMECH.test(e.key)) e.preventDefault();
+  });
+  document.addEventListener("paste", e => {
+    const el = e.target, k = kind(el); if (!k) return;
+    const t = (e.clipboardData || window.clipboardData).getData("text");
+    const n = k === "phone" ? cleanPhone(t) : k === "pin" ? digits(t, 6) : k === "number" ? digits(t, 9) : null;
+    if (n === null) return;
+    e.preventDefault(); el.value = n; el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  document.addEventListener("input", e => {
+    const el = e.target, k = kind(el);
+    if (k) {
+      const v = el.value; let n = v;
+      if (k === "phone") n = digits(v, 10); else if (k === "pin") n = digits(v, 6);
+      else if (k === "name") n = v.replace(/[^\p{L}\p{M} .'’-]/gu, "").replace(/^\s+/, "").replace(/\s{2,}/g, " ");
+      if (n !== v) el.value = n;
+    }
+    if (inScope(el) && el.getAttribute("aria-invalid") === "true") check(el);   // clears the message as soon as it's fixed
+  });
+  document.addEventListener("wheel", e => { if (e.target.type === "number" && document.activeElement === e.target) e.target.blur(); }, { passive: true });
+  document.addEventListener("focusin", e => {
+    const el = e.target, k = kind(el);
+    if (k === "phone") { el.inputMode = "numeric"; el.maxLength = 10; }
+    if (k === "pin") { el.inputMode = "numeric"; el.maxLength = 6; }
+  });
+  /* check a field when the user leaves it (only if it has text, so clicking a button never shifts the page) */
+  document.addEventListener("focusout", e => {
+    const el = e.target; if (!inScope(el) || !el.value.trim()) return;
+    const r = e.relatedTarget; if (r && r.matches && r.matches("button,a")) return;
+    check(el);
+  });
+  /* native "required" bubbles are replaced by our inline messages */
+  let pending = false;
+  document.addEventListener("invalid", e => {
+    const el = e.target; if (!inScope(el)) return;
+    e.preventDefault(); check(el);
+    if (!pending) { pending = true; el.focus(); setTimeout(() => { pending = false; }); }
+  }, true);
+  /* block submission until every field passes (runs before each form's own handler) */
+  document.addEventListener("submit", e => {
+    const f = e.target; if (!f.matches || !f.matches(FORMS)) return;
+    let first = null;
+    [...f.elements].filter(inScope).forEach(el => { if (check(el) && !first) first = el; });
+    if (first) {
+      e.preventDefault(); e.stopImmediatePropagation(); first.focus();
+      const g = f.querySelector("#err,#am"); if (g) g.textContent = "Please correct the highlighted fields.";
+    }
+  }, true);
 })();

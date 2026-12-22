@@ -38,7 +38,6 @@ export function couponStatus(c, on = todayISO()) {
     if (c.startsAt && on < c.startsAt) return 'Scheduled';
     if (c.endsAt && on > c.endsAt) return 'Expired';
   }
-  if (c.usageLimit != null && c.usedCount >= c.usageLimit) return 'Expired';
   return 'Active';
 }
 
@@ -70,10 +69,9 @@ export function validLabel(c) {
   return `${start} – ${dayMonth(c.endsAt)}`;
 }
 
-export const usedLabel = (c) => {
-  if (c.usageLimit != null) return `${c.usedCount} / ${c.usageLimit}`;
-  return c.usedCount ? String(c.usedCount) : '—';
-};
+// How many orders have used the coupon. The usage limit is per customer, so it is not part of this.
+export const usedLabel = (c) => (c.usedCount ? String(c.usedCount) : '—');
+
 
 export const discountFor = (c, subtotal) => (c.kind === 'amount'
   ? Math.min(c.amount, subtotal)

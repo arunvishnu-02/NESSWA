@@ -1,0 +1,1 @@
+import{r}from"./react-N-t5-ckT.js";import{e as n,q as i,ak as l,al as u}from"./index-Dahox9TK.js";function f(){const{rows:s,loading:e}=n("settings",{order:!1}),t=r.useMemo(()=>{var o;return e?null:{...i,...((o=s.find(a=>a.key===l))==null?void 0:o.value)??{}}},[s,e]);return{settings:t,loading:t===null,save:u}}export{f as u};

@@ -1,21 +1,11 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '../supabase';
+import { useMemo } from 'react';
+import { useLiveRows } from '../services/db';
 
-// Sidebar badge counts. Fetched once per admin session (not live) — cheap count queries,
-// refreshed on full page reloads. Good enough for a back-office badge, not a ticker.
+const ACTIVE = ['Awaiting payment', 'Processing', 'Accepted', 'Shipped'];
+
+// Sidebar badge counts, worked out from the shared copy of the orders. No request of their own, and
+// they stay right as orders change.
 export default function useAdminCounts() {
-  const [counts, setCounts] = useState({ activeOrders: 0, lowStock: 0 });
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const orders = await supabase.from('orders').select('doc_id', { count: 'exact', head: true })
-        .in('status', ['Awaiting payment', 'Processing', 'Accepted', 'Shipped']);
-      if (!alive) return;
-      setCounts((c) => ({ ...c, activeOrders: orders.count ?? 0 }));
-    })().catch(() => {});
-    return () => { alive = false; };
-  }, []);
-
-  return counts;
+  const { rows } = useLiveRows('orders', { column: 'created_at', ascending: false });
+  return useMemo(() => ({ activeOrders: rows.filter((o) => ACTIVE.includes(o.status)).length, lowStock: 0 }), [rows]);
 }

@@ -1,3 +1,4 @@
+-- SUPERSEDED by update-3-coupon-per-customer.sql, which includes this one. Do not run this file after update 3.
 -- NESSWA update 2: coupons can follow their dates automatically, or be switched on / off by hand.
 -- Run once in Supabase > SQL Editor > New query > paste all of this > Run. Safe to run again.
 -- Already included in nesswa-setup.sql, so a fresh setup does not need this file.

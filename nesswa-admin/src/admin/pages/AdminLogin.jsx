@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import useAdmin from '../useAdmin';
 import { EyeIcon, EyeOffIcon } from '../AdminIcons';
 import { emailError, useWarnings } from '../formBits';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo.webp';
 import ui from '../../styles/ui.module.css';
 import styles from './AdminLogin.module.css';
 

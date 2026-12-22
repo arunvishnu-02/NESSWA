@@ -1,3 +1,4 @@
+-- SUPERSEDED by update-3-coupon-per-customer.sql, which includes this one. Do not run this file after update 3.
 -- NESSWA update 1: the dashboard's New order panel (phone / WhatsApp / walk-in orders).
 -- Run once in Supabase > SQL Editor > New query > paste all of this > Run. Safe to run again.
 -- Already included in nesswa-setup.sql, so a fresh setup does not need this file.

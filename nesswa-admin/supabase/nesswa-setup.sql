@@ -72,7 +72,9 @@ create table if not exists public.coupons (
   starts_at   date,
   ends_at     date,
   applies_to  text,
+  -- How many times ONE customer (by mobile number) may use the coupon. Empty = no limit.
   usage_limit integer,
+  -- How many orders have used it in total (for information; it does not limit anything).
   used_count  integer not null default 0,
   active      boolean not null default true,
   -- true: the coupon follows its Starts / Ends dates by itself. false: manual, only the on/off
@@ -259,7 +261,7 @@ $$;
 -- only it) report the Razorpay result through web_order_paid() / web_order_unpaid().
 --
 -- Errors the website turns into messages: BAD_FORM:<field>, BAD_CART, GONE:<name>,
--- OUT_OF_STOCK:<left>:<name>, COUPON:<reason>, NO_DELIVERY:<state>, NO_PAYMENT, COD_LIMIT,
+-- OUT_OF_STOCK:<left>:<name>, COUPON:<reason> (invalid | expired | customer = this customer used it up), NO_DELIVERY:<state>, NO_PAYMENT, COD_LIMIT,
 -- TOTAL_CHANGED:<total>.
 create or replace function public.place_web_order(p jsonb)
 returns jsonb language plpgsql volatile security definer set search_path = public
@@ -383,9 +385,17 @@ begin
        or (coupon.auto_schedule and coupon.starts_at is not null and today < coupon.starts_at) then
       raise exception 'COUPON:invalid';
     end if;
-    if (coupon.auto_schedule and coupon.ends_at is not null and today > coupon.ends_at)
-       or (coupon.usage_limit is not null and coupon.used_count >= coupon.usage_limit) then
+    if coupon.auto_schedule and coupon.ends_at is not null and today > coupon.ends_at then
       raise exception 'COUPON:expired';
+    end if;
+    -- Per customer: orders this mobile number has already placed with the code (cancelled ones
+    -- give the use back). The lock stops two orders placed at the same moment both slipping through.
+    if coupon.usage_limit is not null then
+      perform pg_advisory_xact_lock(hashtext(v_code || '|' || v_mobile));
+      if (select count(*) from public.orders o
+           where o.mobile = v_mobile and upper(o.data->>'couponCode') = v_code and o.status <> 'Cancelled') >= coupon.usage_limit then
+        raise exception 'COUPON:customer';
+      end if;
     end if;
     if coupon.min_order > 0 and subtotal < coupon.min_order then raise exception 'COUPON:min:%', coupon.min_order; end if;
     if coalesce(coupon.applies_to, '') <> '' then
@@ -441,7 +451,7 @@ begin
   perform public.move_stock(reserved, -1);
   if v_code <> '' then
     update public.coupons c set used_count = c.used_count + 1
-     where c.code = v_code and c.active and (c.usage_limit is null or c.used_count < c.usage_limit);
+     where c.code = v_code and c.active;
     if not found then raise exception 'COUPON:expired'; end if;
   end if;
 

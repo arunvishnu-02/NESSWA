@@ -216,7 +216,7 @@ export default function AdminOrders() {
                     <td data-label="Customer">{o.customerName}<div className={styles.pageSub} style={{ whiteSpace: 'nowrap' }}>{o.mobile}</div></td>
                     <td data-label="Products">
                       <div className={styles.cellMain}>
-                        <span className={styles.thumbSm}>{photoOf(first) && <img src={photoOf(first)} alt="" loading="lazy" onError={(e) => { e.currentTarget.remove(); }} />}</span>
+                        <span className={styles.thumbSm}>{photoOf(first) && <img src={photoOf(first)} alt="" width="40" height="40" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.remove(); }} />}</span>
                         <div>
                           <div>{first?.name ?? '—'}</div>
                           {more > 0 && <div className={styles.pageSub}>+{more} more</div>}
